@@ -3,7 +3,7 @@
 Each test builds a throwaway git repo under the system temp dir (never inside this repo),
 commits a small tree, writes a phase dir of hand-written plans shaped like
 templates/plan.md, and runs the real CLI against it. One passing phase, then one failing
-fixture per rule R0-R10, each asserting the rule id and the plan it lands on.
+fixture per rule R0-R11, each asserting the rule id and the plan it lands on.
 """
 import json
 import os
@@ -429,6 +429,93 @@ class R10AbsoluteVerifyPath(LintCase):
         other.mkdir()
         self.write("01-01-PLAN.md", plan("01-01"))
         self.assertFinding(self.run_lint(repo=other), "R0", "-", "could not check absolute paths")
+
+
+class R11DeployInTasks(LintCase):
+    """R11: a production deploy or redeploy inside <tasks> would run before the PR merges."""
+
+    def with_action(self, pid, action, extra_after_tasks=""):
+        return plan(pid).replace("<action>do it</action>", f"<action>{action}</action>") + extra_after_tasks
+
+    def with_verify(self, pid, verify):
+        return plan(pid).replace("<verify>true</verify>", f"<verify>{verify}</verify>")
+
+    def test_azd_deploy_in_action_is_flagged(self):
+        self.write("01-01-PLAN.md", self.with_action("01-01", "run azd deploy after tests"))
+        self.assertFinding(self.run_lint(), "R11", "01-01", "azd deploy")
+
+    def test_aspire_deploy_in_verify_is_flagged(self):
+        self.write("01-01-PLAN.md", self.with_verify("01-01", "aspire deploy && curl $URL/health"))
+        self.assertFinding(self.run_lint(), "R11", "01-01", "aspire deploy")
+
+    def test_azd_up_is_flagged(self):
+        self.write("01-01-PLAN.md", self.with_action("01-01", "azd env select prod && azd up"))
+        self.assertFinding(self.run_lint(), "R11", "01-01", "azd up")
+
+    def test_invoke_deploy_script_is_flagged(self):
+        for action in (
+            "python3 scripts/deploy.py --non-interactive",
+            "bash scripts/deploy.sh",
+            "run scripts/deploy.py",
+            "./scripts/deploy.sh",
+            "make test && ./deploy.sh",
+        ):
+            self.write("01-01-PLAN.md", self.with_action("01-01", action))
+            self.assertFinding(self.run_lint(), "R11", "01-01", "deploy.")
+
+    def test_deploy_to_env_and_redeploy_and_flow_skills_are_flagged(self):
+        for action, fragment in (
+            ("then deploy to prod", "deploy to prod"),
+            ("deploy to production once green", "deploy to production"),
+            ("deploy to uat for a smoke check", "deploy to uat"),
+            ("redeploy the previous revision", "redeploy"),
+            ("after verify, /flow-release", "/flow-release"),
+            ("run /flow-uat next", "/flow-uat"),
+        ):
+            self.write("01-01-PLAN.md", self.with_action("01-01", action))
+            self.assertFinding(self.run_lint(), "R11", "01-01", fragment)
+
+    def test_post_merge_block_is_allowed(self):
+        extra = """
+<post-merge>
+After the PR merges: azd env select prod && azd deploy
+python3 scripts/deploy.py --non-interactive
+redeploy only if smoke fails; /flow-release is the official path.
+</post-merge>
+"""
+        self.write("01-01-PLAN.md", self.with_action("01-01", "implement the API") + extra)
+        result = self.run_lint()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_build_gate_and_non_invocations_pass(self):
+        for action in (
+            "aspire publish must succeed before review",
+            "add scripts/deploy.py and wire it in files_modified",
+            "record deploy.tool in config.json",
+            "write the deployment artifacts under artifacts/",
+            "the service is deployable once merged",
+        ):
+            self.write("01-01-PLAN.md", self.with_action("01-01", action))
+            result = self.run_lint()
+            self.assertEqual(result.returncode, 0, f"{action!r}\n{result.stdout}")
+
+    def test_objective_mention_is_not_a_finding(self):
+        text = plan("01-01").replace(
+            "<objective>Do the thing.</objective>",
+            "<objective>Ship the API; production deploy is post-merge via azd deploy.</objective>",
+        )
+        self.write("01-01-PLAN.md", text)
+        result = self.run_lint()
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_html_comment_in_tasks_is_ignored(self):
+        text = plan("01-01").replace(
+            "<action>do it</action>",
+            "<action>do it</action>\n  <!-- never azd deploy from this task -->",
+        )
+        self.write("01-01-PLAN.md", text)
+        result = self.run_lint()
+        self.assertEqual(result.returncode, 0, result.stdout)
 
 
 if __name__ == "__main__":

@@ -9,6 +9,8 @@ You execute exactly one plan file (path in your prompt), completely and exactly.
 
 If your prompt lists `{devflow_root}/references/conventions.md` (or `.planning/config.json` `git`), obey it: put code under `src/` and tests under `tests/` off the repo root (unless ARCHITECTURE.md overrides the layout), and commit to the current feature branch — never `dev`/`main`. If you find yourself on the base branch, stop and return a CHECKPOINT (the orchestrator sets the branch); do not commit.
 
+**No production deploy in execute.** Never run `azd deploy`, `aspire deploy`, `azd up`, or a production/uat deploy script, even if a task asks. That work is post-merge (`/flow-uat`, `/flow-release`, or the plan's `<post-merge>` block). A task that asks is a CHECKPOINT (human-action), not a deviation to log and continue.
+
 **Worktree mode** — your prompt names a wave base SHA, a task branch `flow-task/<NN-MM>`, and a main checkout path (`/flow-execute`). Pin yourself before reading or editing anything else, in this order:
 1. `git rev-parse --show-toplevel` must **not** be the main checkout path. If it is, the host silently ran you without a worktree: return a CHECKPOINT (human-action) now — do not switch branches, which would move the main checkout.
 2. **Fresh start** (your prompt lists no completed tasks): `git switch -C flow-task/<NN-MM> <wave-base>`. The host normally starts you on a branch of its own (`worktree-agent-…`) at some other commit — that is expected, and this switch is what corrects it; never checkpoint over the starting branch. **Continuation** (your prompt lists completed tasks): never `switch -C` — it would reset away your committed tasks; the task branch is already checked out.
