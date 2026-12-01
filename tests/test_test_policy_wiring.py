@@ -1,5 +1,6 @@
-"""protects: the spawn/fix prompts that carry test-policy.md (a dropped path silently
-restores test bloat)
+"""protects: external contract - the prompt each spawned DevFlow role (planner, plan-checker,
+verifier, executor) and each in-session fixer receives must carry test-policy.md; a dropped
+path silently restores test bloat. Rows slice the spawn or read line itself, not the whole file.
 """
 import unittest
 from pathlib import Path
@@ -42,11 +43,20 @@ ROWS = [
      lambda t: to_next(t, "**Caused by this branch**", "\n")),
     ("flow-harden audit", "skills/flow-harden/SKILL.md",
      lambda t: to_next(t, "3. **Audit**", "\n\n")),
-    ("flow-execute executor prompt", "skills/flow-execute/SKILL.md", lambda t: t),
-    ("flow-quick executor prompt", "skills/flow-quick/SKILL.md", lambda t: t),
-    ("flow-planner agent", "agents/flow-planner.md", lambda t: t),
-    ("flow-plan-checker agent", "agents/flow-plan-checker.md", lambda t: t),
-    ("flow-verifier agent", "agents/flow-verifier.md", lambda t: t),
+    ("flow-harden fix spawns", "skills/flow-harden/SKILL.md",
+     lambda t: to_next(t, "4. **Fix**", "\n")),
+    ("flow-execute executor prompt", "skills/flow-execute/SKILL.md",
+     lambda t: to_next(t, "2. Spawn every executor", "\n")),
+    ("flow-execute verifier prompt", "skills/flow-execute/SKILL.md",
+     lambda t: to_next(t, "4. **Verify**", "\n")),
+    ("flow-quick executor prompt", "skills/flow-quick/SKILL.md",
+     lambda t: to_next(t, "- **Non-trivial**", "\n")),
+    ("flow-planner agent", "agents/flow-planner.md",
+     lambda t: to_next(t, "First read the plan-format", "\n")),
+    ("flow-plan-checker agent", "agents/flow-plan-checker.md",
+     lambda t: to_next(t, "Read the plan-format", "\n")),
+    ("flow-verifier agent", "agents/flow-verifier.md",
+     lambda t: to_next(t, "Read the verification reference", "\n")),
 ]
 
 

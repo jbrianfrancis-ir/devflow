@@ -17,3 +17,7 @@ tests/test_test_policy_wiring.py guards all 11 sites. T5: fragment added; full l
 green (594 tests, same 2 pre-existing .env-gitignore errors as the 593/2 baseline;
 budget prompt_lines 3454 < 3455; check-change-fragment and next-release.py OK). Each
 task's falsify mutation broke its verify, then was reverted and confirmed clean.
+
+Tier correction (review r1): T2 (lint CLI output and thresholds change) and T4 (adds a
+test file) are `Tier: behavior`, not small. The full suite ran in T5, so only the record
+was wrong, not the proof.
