@@ -20,4 +20,5 @@ task's falsify mutation broke its verify, then was reverted and confirmed clean.
 
 Tier correction (review r1): T2 (lint CLI output and thresholds change) and T4 (adds a
 test file) are `Tier: behavior`, not small. The full suite ran in T5, so only the record
-was wrong, not the proof.
+was wrong, not the proof. r1 also restored the must-not-regress `<falsify>` trigger (an
+earlier phase's truth) and added two wiring rows, so the guard test now covers 13 sites.
