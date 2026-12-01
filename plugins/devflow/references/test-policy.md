@@ -5,13 +5,13 @@
 
 ## Defaults
 
+0. **Default is no new test.** A new test needs a one-line `protects: …` naming one category from `## What every test must protect` (money/fee, PII/security, external contract, a real past defect, dense pure logic, user-visible behaviour through a real entry point). Extend an existing test before adding a file. No test per task, per truth or per requirement; a truth proven by a command, `## Smoke` or a code trace needs no new test. Cover code as implemented now; no mock-everything or implementation-copying tests.
 1. **Do not encode classic unit-TDD as the agent default.** Do not spend the loop on red-green-refactor micro-units unless the change is pure logic (below).
 2. **Prefer behavior / integration / API-level tests as the feedback driver** for anything that crosses a boundary: HTTP, DB, queue/bus, file, external API, multi-component Aspire graph.
 3. **Thin unit layer only** — a new unit file carries a one-line justification, `pure-logic` or `regression-pin: <defect>`:
-   - Dense pure logic (pricing/fee math, parsers, checksums, predicate evaluation, deterministic state transitions).
-   - **Regression pins** after a real defect (minimal failing unit that locks the bug). Name the defect (issue, PR, incident, quick-task id) in the test.
+   - Dense pure logic (pricing/fee math, parsers, checksums, predicate evaluation, deterministic state transitions); **regression pins** — one behavior-level test through a real entry point per real defect, naming the defect; none for typos, copy, config, lint, CI or review nits.
 4. **Forbidden — coverage theater:** After implementation is already green, do not add unit suites whose primary purpose is raising line/branch coverage, asserting non-null, or restating the implementation.
-5. **TDD-ish loops (when used):** Prefer a **failing integration / acceptance / behavior test first** (one AC or one must_have truth), confirm it fails for the right reason, implement until green, then add thin units only if pure logic appeared. Freeze the behavior test — do not edit it to cheat.
+5. **TDD-ish loops (when used):** For money/PII/security, external-contract or regression-pin work only, prefer a **failing integration / acceptance / behavior test first**, confirm it fails for the right reason, implement until green. Freeze the behavior test — do not edit it to cheat. Not required elsewhere.
 6. **Do not invent unit tests for:** wrappers, DTO/record mapping with no rules, pass-through glue, generated clients, framework/DI/constructor wiring, "the mock was called" interaction checks, tests that re-implement the code under test inside the test, or source-text greps of your own code (read a `.cs`/`.ts`/`.sql` file and assert a string) when the behaviour can be exercised instead.
 7. **Proof:** A claim that tests passed needs a **command that ran + exit/key output**. Align with Outer Loop proof bar when this repo is under Outer Loop: CI green on tip, harness honesty, human merge GO — **never auto-merge**.
 
@@ -20,8 +20,8 @@
 Pick one tier per task from what the diff changes, not from how much effort it took:
 
 - **Small** — no behavior change: refactor, rename, copy/text/config tweak, docs. Add no new test file. Run only the existing tests that exercise the touched code, plus the lint/typecheck the plan names. Do not run the full suite. A stack that cannot filter tests runs its narrowest existing command, and the evidence names why.
-- **Behavior** — a defect fix, new or changed user-visible behavior, contract or data shape, or any money/PII/security path. Prove it at the behavior level (Defaults 2 and 5) and run the full suite.
-- Unsure → **Behavior**. Either tier may reuse an existing test as `<verify>`/`<falsify>` (`plan-format.md` → Negative control).
+- **Behavior** — a defect fix, new or changed user-visible behavior, contract or data shape, or any money/PII/security path. Prove it at the behavior level (Defaults 2 and 5) — proof may reuse an existing test or `## Smoke`; a new test only under Default 0 — and run the full suite.
+- Unsure → **Small**, unless the change touches money/PII/security, an external contract, or fixes a real defect (then **Behavior**). Either tier may reuse an existing test as `<verify>`/`<falsify>` (`plan-format.md` → Negative control).
 - Record the tier and the exact commands run where evidence already lives: the plan task's `<action>` (`Tier: small` or `Tier: behavior`), SUMMARY prose, the `/flow-quick` commit body, VERIFICATION.md evidence and the PR body. A mismatch is a finding: a small change that adds any new test file, or a behavior change proven only by targeted tests.
 - The tier never skips `## Smoke`. It stays the standing end-to-end gate on every phase (`references/verification.md`).
 

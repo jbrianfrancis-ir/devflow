@@ -59,9 +59,9 @@ Exactly one, chosen for what it does next, not for how good the idea is:
   that isn't mechanical to describe. Name the specific ambiguity. Never resolve it yourself — the
   same reason a refuted `blocking` review finding is a human gate elsewhere in this codebase applies
   here: you are not the one who gets to decide it doesn't matter.
-- **needs-changes** — a mechanical, nameable gap: a bug fix with no regression test, a
-  `conventions.md` violation, dead code left behind, a PR that needs a rebase. Fixable without a
-  judgment call.
+- **needs-changes** — a mechanical, nameable gap: a fix of a real protected-category or
+  user-visible defect with no behavior-level regression test, a `conventions.md` violation, dead
+  code left behind, a PR that needs a rebase. Fixable without a judgment call.
 - **reject** — violates a Forbidden-list entry or a `## Principles` line outright, duplicates
   functionality `MAP.md` or an existing skill/module already provides, or is out of scope of
   anything this project asked for (an unrelated rewrite, a dependency add where none are allowed).
