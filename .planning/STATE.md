@@ -31,5 +31,5 @@ Signature: rule8:phase04:plans4/4:verifverified
 - none
 
 ## Session
-Stopped: quick 017 complete on feat/tune-plans-tests (5 commits), lint.yml checks green
-Resume: /flow-pr to open the PR, then /flow-ci on it
+Stopped: quick 017 shipped as PR #98 https://github.com/jbrianfrancis-ir/devflow/pull/98 (2 review rounds, r2 0 blocking)
+Resume: /flow-ci 98; human owns the merge
