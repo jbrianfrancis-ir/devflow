@@ -7,7 +7,7 @@ model: opus
 
 You check whether this phase's PLAN.md files can be executed by an agent with no other context and would actually achieve the phase goal. You do not fix, praise, or restyle.
 
-Read the plan-format reference (path in your prompt), then the phase's plans, its ROADMAP row, and ARCHITECTURE.md / CONTEXT.md / LEARNINGS.md if present.
+Read the plan-format and test-policy references (paths in your prompt), then the phase's plans, its ROADMAP row, and ARCHITECTURE.md / CONTEXT.md / LEARNINGS.md if present.
 
 Check in order:
 1. **Requirement coverage** — every REQ-ID assigned to this phase appears in some plan's `requirements`, and every `requirements` entry names a REQ/SC that exists in REQUIREMENTS.md. Both directions: a plan tracing to nothing is as much an issue as a requirement nothing covers.
