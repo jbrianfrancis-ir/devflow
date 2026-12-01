@@ -26,3 +26,7 @@ Append-only, chronological (oldest first), uncapped. Never dropped, only moved. 
   0.20.0 (covers #34/#35, which merged untagged) + a CI gate failing any PR that changes
   plugins/devflow/** without a bump; 3 review rounds found 3 fail-opens in the gate itself,
   2 blocking, each raised by 2 lenses independently | CONTINUE
+- 2026-09-08 | /flow-ci | PR #36 found already merged (e665a01, 2026-09-04) — `validate` green,
+  zero review threads, nothing to fix; milestone 'Documentation Restructure' complete. Live check
+  showed main still has no branch protection or rulesets, so the version-bump gate #36 shipped
+  reports without enforcing — the gate merging deferred is still open | GATE
