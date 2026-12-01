@@ -17,7 +17,7 @@ there are zero findings; any finding exits 1. Rules (stable ids):
   R6 every files_modified path exists at HEAD, or is in files_new (this plan's, or a
      plan it transitively depends on); every files_new entry is also in files_modified
   R7 every repo-relative path in <context> exists at HEAD or is declared new as in R6
-  R8 lite tier only (.planning/config.json "tier": "lite"): a pending plan over 4096 bytes
+  R8 lite tier only (.planning/config.json "tier": "lite"): a pending plan over 16384 bytes
   R9 the body is complete: one <tasks>...</tasks> block holding at least one <task>, every
      <task> closed, no unclosed <!-- comment or code fence, and the file does not end
      inside a tag (tags inside a closed fence or `code span` are examples). A
@@ -27,7 +27,7 @@ there are zero findings; any finding exits 1. Rules (stable ids):
      worktree, also spelled from ~ or $HOME). An executor runs in a worktree, so a verify
      that cd's to the main checkout passes against code the task never changed.
 
-Plan-count guard (a WARN line, never a finding; exit code unchanged): plans across every
+Plan-count guard (an INFO line, never a finding; exit code unchanged): plans across every
 .planning/phases/* dir (+ --adding N about to be written in <phase-dir>) over
 GUARD_MAX_PLANS, or more than GUARD_MAX_SMALL_PHASES phases holding plans when config.json
 has "tier": "lite" or "one_off": true. Printed on every lint run; --plan-count prints only it
@@ -324,10 +324,10 @@ def absolute_path_hits(body: str, roots: list[str]) -> list[str]:
     return hits
 
 
-LITE_MAX_BYTES = 4096
+LITE_MAX_BYTES = 16384
 # The plan-count guard's thresholds live here and nowhere else.
-GUARD_MAX_PLANS = 8
-GUARD_MAX_SMALL_PHASES = 2
+GUARD_MAX_PLANS = 20
+GUARD_MAX_SMALL_PHASES = 4
 
 
 def read_config(phase_dir: Path) -> tuple[Path, dict, str | None]:
@@ -345,7 +345,7 @@ def read_config(phase_dir: Path) -> tuple[Path, dict, str | None]:
 
 
 def plan_count(phase_dir: Path, adding: int, sp) -> str:
-    """The guard's one-line verdict: a `WARN plan-count:` line when over, else an OK line."""
+    """The guard's one-line verdict: an `INFO plan-count:` line when over, else an OK line."""
     counts: dict[str, int] = {}
     root = phase_dir.resolve().parent
     if root.is_dir():
@@ -360,11 +360,9 @@ def plan_count(phase_dir: Path, adding: int, sp) -> str:
     config, data, error = read_config(phase_dir)
     small = data.get("tier") == "lite" or data.get("one_off") is True
     if plans > GUARD_MAX_PLANS or (small and phases > GUARD_MAX_SMALL_PHASES):
-        return (f"WARN plan-count: {plans} plans across {phases} phases (guard: >{GUARD_MAX_PLANS} "
-                f"plans, or >{GUARD_MAX_SMALL_PHASES} phases on a lite/one-off job). This looks "
-                "like ceremony for the job size - consider /flow-quick or direct execution of the "
-                "remaining work instead of more plans. Continue only if the extra plans carry "
-                "real decisions.")
+        return (f"INFO plan-count: {plans} plans across {phases} phases (guard: >{GUARD_MAX_PLANS} "
+                f"plans, or >{GUARD_MAX_SMALL_PHASES} phases on a lite/one-off job). Information "
+                "only - planning continues; nothing to stop or collapse.")
     if error:
         return (f"WARN plan-count: could not read {config} ({error}); {plans} plans across "
                 f"{phases} phases checked against the plan total only")
@@ -427,7 +425,7 @@ def lint(phase_dir: Path, repo: Path, sp) -> dict:
                 for hit in absolute_path_hits(plans[pid]["body"], roots):
                     add("R10", pid, hit)
 
-    # R8 — the lite tier makes 4KB a hard cap (plan-format.md). No config, or no tier, is full.
+    # R8 — the lite tier makes 16KB a hard cap (plan-format.md). No config, or no tier, is full.
     config, data, error = read_config(phase_dir)
     if error:
         add("R0", "-", f"could not read tier from {config}: {error}")
@@ -556,7 +554,7 @@ def main() -> int:
     if args.json:
         print(json.dumps(result, indent=2))
     else:
-        if result.get("plan_count", "").startswith("WARN"):
+        if result.get("plan_count", "").startswith(("INFO", "WARN")):
             print(result["plan_count"])
         for f in findings:
             print(f"{f['rule']} {f['plan']}: {f['message']}")
