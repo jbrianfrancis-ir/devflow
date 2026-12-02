@@ -8,10 +8,8 @@ deviations: []
 human_checks:
   - "Orca sidebar following a Claude-approved EnterWorktree move is untested here; verify
     once in a real Orca session (conventions.md already says so)."
-deferred:
-  - "test_flow_hooks.py SecretScanGuardTests (2 tests): fail on this host only — its git()
-    helper doesn't isolate GIT_CONFIG_GLOBAL, so ~/.config/git/ignore (lists .env) makes
-    `git add .env` fail. Pre-existing, unrelated to this plan."
+deferred: []   # the 2 test_flow_hooks errors (cause: XDG excludes file, not
+                # GIT_CONFIG_GLOBAL) were fixed in review round 1 — LEDGER.md row 7
 ---
 New `plugins/devflow/scripts/flow-orca.py` (stdlib) detects an Orca-managed primary
 checkout and cuts `flow/<slug>` through `orca worktree create` instead of
