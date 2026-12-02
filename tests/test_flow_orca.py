@@ -65,6 +65,11 @@ if mode == "precopy" and os.path.exists(os.path.join(root, ".env")):
     with open(os.path.join(target, ".env"), "w") as fh:
         fh.write("orca-placed-content\n")
 
+if mode == "blockdir":
+    # A plain file where the copy needs a directory: our copy step must fail loudly.
+    with open(os.path.join(target, ".env.d"), "w") as fh:
+        fh.write("not a dir\n")
+
 if mode == "oddkeys":
     payload = {"ok": True, "data": {"irrelevant": "x"}}
 elif mode == "rename":
@@ -255,6 +260,17 @@ class CreateTest(OrcaRepo):
         self.assertEqual(dest.read_text(), "TOPSECRET=shh\n")
         self.assertNotIn("TOPSECRET", json.dumps(result))
         self.assertNotIn("TOPSECRET", stderr)
+
+    def test_copy_failure_is_a_finding_naming_the_worktree(self):
+        os.makedirs(Path(self.repo, ".env.d"))
+        Path(self.repo, ".env.d", "local").write_text("TOPSECRET=shh\n")
+        rc, result, stderr = self.create(self.repo, "block-slug", "main",
+                                         self.orca_env("blockdir"))
+        self.assertEqual(rc, 1, result)
+        self.assertEqual([f["kind"] for f in result["findings"]], ["copy-failed"])
+        self.assertEqual(result["branch"], "flow/block-slug")
+        self.assertTrue(os.path.isdir(result["path"]))
+        self.assertNotIn("TOPSECRET", json.dumps(result) + stderr)
 
     def test_env_kept_when_already_present(self):
         Path(self.repo, ".env").write_text("TOPSECRET=shh\n")

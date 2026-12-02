@@ -168,8 +168,13 @@ def copy_worktreeinclude(root, worktree_path):
         if os.path.lexists(dst):
             kept.append(rel)
             continue
-        os.makedirs(os.path.dirname(dst) or ".", exist_ok=True)
-        shutil.copy2(src, dst, follow_symlinks=False)
+        try:
+            os.makedirs(os.path.dirname(dst) or ".", exist_ok=True)
+            shutil.copy2(src, dst, follow_symlinks=False)
+        except OSError as exc:
+            # The error names paths only (strerror + filename), never file content.
+            raise CouldNotCheck(f"copying {rel!r} into the new worktree failed: "
+                                f"{exc.strerror}")
         copied.append(rel)
     return sorted(copied), sorted(kept)
 
@@ -218,7 +223,8 @@ def cmd_create(repo, args):
     if proc.returncode != 0:
         tail = "\n".join(proc.stderr.strip().splitlines()[-20:])
         return [finding("orca-failed", f"orca worktree create exited {proc.returncode}: "
-                        f"{tail}")], {}
+                        f"{tail} — if this checkout is not an Orca project, set "
+                        "DEVFLOW_ORCA=0 to branch in place")], {}
     try:
         payload = json.loads(proc.stdout)
     except json.JSONDecodeError as exc:
@@ -245,7 +251,11 @@ def cmd_create(repo, args):
         return [finding("worktree-not-found", f"{branch} is not registered in "
                         "git worktree list after orca worktree create")], {}
 
-    copied, kept = copy_worktreeinclude(root, path)
+    try:
+        copied, kept = copy_worktreeinclude(root, path)
+    except CouldNotCheck as exc:
+        # The worktree exists; say where, so the human can finish the copy by hand.
+        return [finding("copy-failed", str(exc))], {"path": path, "branch": branch}
     return [], {"path": path, "branch": branch, "path_source": path_source, "existing": False,
                 "copied": copied, "kept": kept}
 
