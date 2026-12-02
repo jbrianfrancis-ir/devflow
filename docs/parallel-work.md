@@ -11,4 +11,4 @@ The bottleneck in agent-assisted work isn't decomposition — it's losing track 
 Inside one stream, `/flow-execute` also gives each same-wave executor a short-lived worktree of its own and lands them serially; how those differ from workstream worktrees is in [`conventions.md`](../plugins/devflow/references/conventions.md) → Executor worktrees and landing.
 
 ## Orca
-In an Orca primary checkout, cutting `flow/<slug>` goes through Orca's own worktree manager (`orca worktree create`) instead of `git checkout -b` in the checkout itself, so Orca's sidebar tracks the new branch too. `DEVFLOW_ORCA=1|0` overrides detection either way. `.worktreeinclude` (default `.env`, `.env.*`) lists the untracked files that follow a branch into its new worktree. Full contract: [`conventions.md`](../plugins/devflow/references/conventions.md) → Orca worktrees.
+In an Orca primary checkout, the skills that cut a feature branch create it as an Orca worktree and move the session there, instead of branching in the checkout itself. Detection, overrides and local-file copying: [`conventions.md`](../plugins/devflow/references/conventions.md) → Orca worktrees.
