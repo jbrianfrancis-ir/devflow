@@ -15,7 +15,7 @@ Context rules: read `.planning/STATE.md` first; paths not contents.
 
 1. **All ROADMAP phases verified?** No → list what's pending and stop; hardening unfinished work wastes a pass. On a deploy-N/A project stop with `FLOW: CONTINUE | phase {N}/{T} not verified | next: /flow-next`, never `DONE` — a half-built project reported as finished is read that way by every consumer of the status contract (`docs/status-contract.md`), including `flow-fleet.py --json` and any `/goal` or `/loop` run driving on it.
 2. **`.planning/config.json` → `deploy.tool`**: `null` means the project has no deployable surface (autonomy.md), so there is no production to harden for. Say so, point at the `D-NN` decision that recorded it, and stop — `FLOW: DONE` once the work is also merged, otherwise `FLOW: CONTINUE | roadmap verified, nothing to harden | next: /flow-pr`, since on these projects the merge *is* the end state and it has not happened yet.
-3. Otherwise continue with the hardening pass below.
+3. Otherwise continue with the hardening pass below. On the base branch → cut `flow/<slug>` off `git.base` before the first commit — `git checkout -b`, or in an Orca primary checkout per `{devflow_root}/references/conventions.md` → Orca worktrees.
 
 1. **Read** `{devflow_root}/references/aspire.md` (Detection, No-AppHost, Build-gate, Hardening-checklist sections).
 
