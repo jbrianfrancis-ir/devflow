@@ -77,3 +77,49 @@ The review covered quick 017: new `plugins/devflow/scripts/flow-orca.py` (detect
 <!-- Later rounds append below this line. Never edit a closed round: a ruling shown to be wrong gets a
      NEW row citing the one it supersedes. Ask each later round explicitly whether an earlier fix
      opened a new path to the failure it closed. -->
+
+---
+
+## Round 2 — 2026-12-02 · flow/orca-worktree (quick 017, round-1 fix range)
+
+**Reviewed SHA:** `1148567a573208d6decada7089d2f93f654b8998` | **Range:** `7656ccb53d69a77f6f547bfbf2e4144948b1ef19..1148567a573208d6decada7089d2f93f654b8998` | **Reviewer:** reviewer/codex (default model) for all six lenses (correctness, conventions, security, tests, architecture, reuse) | **Adjudicated by:** adjudicator/claude/claude-opus-5-5
+**Findings in: 3 · Rows out: 3**. Nothing merged. Correctness, security and reuse returned no findings.
+
+### Situation
+This round re-reviewed the four round-1 fix commits (a33bfd3, 20c4a2c, 4e4432c, 1148567): flow-orca.py fixes, 6 new tests, docs/conventions rewording, test_flow_hooks isolation, and the ledger/SUMMARY backfill. Codex returned 3 should-fix findings and no blocking ones: a docs sentence rewritten by 20c4a2c, flagged as a regression; a stderr-tail test that pins only half of the Q1-B bound; and a 017 SUMMARY body that disagrees with its newly edited frontmatter.
+
+### Re-verification
+- `python3 -m unittest discover -s tests` (ambient developer config, at 1148567) gave `Ran 620 tests in 61.425s  OK (skipped=2)`. The round-1 row 7 fix holds without isolation env vars. Bears on the new-path question.
+- `python3 -m unittest tests.test_flow_orca` gave `Ran 27 tests ... OK`. `git diff 7656ccb..1148567 -- tests/test_flow_orca.py | grep '^+    def test_'` lists the regression tests for rows 1, 2, 3, 5, 6 and 9. Bears on the new-path question.
+- Docs (#1): nothing to execute, so the standard is source quoted. docs/parallel-work.md:14 at 1148567 reads: "the skills that cut a feature branch create it as an Orca worktree and move the session there". conventions.md:46 reads: "Claude Code calls `EnterWorktree` ... the user approves the move; a refusal, or a host with no `EnterWorktree` (Codex, Copilot, a headless run), ends in `FLOW: GATE`". 20c4a2c introduced the docs sentence (`git show 20c4a2c -- docs/parallel-work.md`); the 7656ccb version had no session-move claim. Class scan: `git grep -n -i -E "move (the )?session|...|EnterWorktree" 1148567` found that changes/orca-worktree.md qualifies the move ("then move the Claude Code session ... a refusal or a host with none ... ends in a `GATE`"). The README diff does not mention a move. The plan objective at 017-orca-worktree.md:39 is a plan, and its must_have at :30 qualifies the move. One instance in public docs. Bears on #1.
+- `grep -n failnoisy` shows the stub writes `"x" * 500 + "\n"`, which is one line. The test asserts only `"x"*200 in detail` and `"x"*201 not in detail`. The code is at flow-orca.py:240: `"\n".join(line[:200] for line in proc.stderr.strip().splitlines()[-20:])`. Bears on #2.
+- Mutation check, evaluated as a pure expression because the read-only guard blocked both a scratch copy and an in-memory monkeypatched run: the test's assertions applied to the real tail gave `real [-20:] | lines: 1 | test asserts pass: True`, and applied to a mutant without `[-20:]` gave `mutant, no line bound | lines: 1 | test asserts pass: True`. On 30-line stderr the real tail keeps 20 lines and the mutant keeps 30. The 20-line bound is unpinned. Bears on #2.
+- `cat -n .planning/quick/017-SUMMARY.md` shows line 11 `deferred: []   # the 2 test_flow_hooks errors ... were fixed in review round 1 — LEDGER.md row 7` and line 24 `unittest discover 613 tests, 2 pre-existing unrelated errors (see deferred).` 1148567 changed only the frontmatter. Bears on #3.
+- **Contradicted the reviewer:** I counted `grep -c '^    def test_'` in tests/test_flow_orca.py at each commit: 9ed8613=18, feff958=20, e2a0b44=20, abd7767 (the summary's own commit)=20, 7656ccb=21, 1148567=27. "20 tests" was accurate when the record was written and matches its listed commits [9ed8613, feff958, e2a0b44]. It is a historical figure, not a stale one. `wc -c` gives 1403 B against the 1.5KB cap. Bears on #3.
+- New-path check by code read, backed by the passing suite: `finish()` runs `copy_worktreeinclude` on both new and reused worktrees, and the commonpath confinement sits inside that function, so the reuse path from row 1 is also confined (row 5). `rev()` returns None only on rc 1 and otherwise raises CouldNotCheck, which flow-orca.py:302-303 maps to `could-not-check` (row 2). Bears on the new-path question.
+
+### Rulings
+
+| # | Finding | Lens | Verdict | Disposition |
+|---|---------|------|---------|-------------|
+| 1 | codex conventions-1 (regression: 20c4a2c): Commit 20c4a2c introduced a categorical claim that DevFlow moves every Orca session into the new worktree, but the canonical contract says some hosts cannot move the session and must stop at a gate | conventions | **CONFIRMED**. Regression screen: round 1 row 4 is cited (docs restating the Orca contract). 20c4a2c reopened that class with a new inaccurate restatement: the session move holds only for Claude Code with an approved `EnterWorktree` (conventions.md:46). Not settled. | **FIX NOW** (class: public docs restating the session-move contract categorically; one instance in the diff). docs/parallel-work.md:14 becomes "In an Orca primary checkout, skills that cut a feature branch create it as an Orca worktree instead of branching in the checkout itself." and keeps the conventions.md link. → `docs/parallel-work.md:14` (commit: `f22f992`) |
+| 2 | codex tests-1: The regression test for round-1 commit a33bfd3 verifies only the 200-character per-line cap, not the required 20-line tail bound | tests | **CONFIRMED**. The stub writes one line, and a mutant with no `[-20:]` passes the test's assertions (expression check above). It also does not prove that the *last* lines are kept. | **FIX NOW**: `failnoisy` writes 25 lines `L00`..`L24`, each padded past 200 chars. Assert that `L05`..`L24` appear in the detail, `L00`..`L04` do not, and `"x"*201` does not. → `tests/test_flow_orca.py:53-55,307-312` (commit: `f22f992`) |
+| 3 | codex architecture-1: Commit 1148567 incompletely updated the execution record, leaving its new `deferred: []` state contradicted by stale body text | architecture | **CONFIRMED (partial)**. Confirmed: line 24 "(see deferred)" points at an empty `deferred` list (1148567 edited only the frontmatter). Refuted: that "20 tests" is stale. The count is 20 at abd7767 and e2a0b44, the record's own commits; rewriting it to the current 27 would misdate the record. | **FIX NOW**: line 24 "(see deferred)" becomes "(fixed in review round 1, LEDGER.md row 7)". Do not change "20 tests" or "613". Stay under the 1.5KB cap. The current suite receipt (620 OK, skipped=2 at 1148567) belongs in the PR body under round 1 row 7, not in this record. → `.planning/quick/017-SUMMARY.md:24` (commit: `f22f992`) |
+
+### Process findings
+- The adjudicator's read-only guard (`subagent-readonly-guard`) blocked a mutation check twice: a `cp` into the session scratchpad, and a `python3 -` heredoc that only monkeypatched `subprocess.run` in memory. Adjudication requires executed evidence, and the guard rules out the cheapest kind. I used a pure-expression substitute for row 2. The fix belongs in the guard's allowlist or the adjudicator's tool grant (scratchpad writes, in-memory test runs), not in the code. The guard also blocks writing this ledger.
+- The architecture reviewer read a dated execution record as current state ("20 tests" vs 27 today). That is a reviewer-brief issue: SUMMARY bodies are records as of their listed commits.
+- The conventions reviewer correctly tagged its finding as a regression with the commit that caused it, as `flow-reviewer.md` asks.
+
+### Upheld
+- Correctness lens: no new path to any settled round-1 failure, confirmed for rows 1/2/3/5/9 by the passing regression tests at 1148567 (27 OK).
+- Security lens: symlink confinement (row 5) also covers the reused-worktree backstop added by row 1. The stderr tail is bounded per Q1 → B.
+- Reuse lens: no regression of round-1 row 4's duplication beyond row 1 above.
+- Round-1 row 7: the full suite is green under the ambient developer config (620 OK, skipped=2).
+- Round-1 row 10 and the conventions.md:48 part of row 4: wording at 1148567 matches the rulings ("registered through Orca's own worktree manager"; Orca copies only what a committed `.worktreeinclude` lists, and `.env`/`.env.*` is flow-orca.py's fallback).
+
+### Not settled by this round
+- Did an earlier fix open a new path? Yes for 20c4a2c (row 1) and 1148567 (row 3). The row 6 fix is correct but under-pinned (row 2). I found none for rows 1, 2, 3, 5, 7, 9 and 10.
+- The row 2 fix is pinned for the branch check only. The base check's rc-128 → could-not-check path (round 1 said it was mislabeled `bad-base`) has no test. Nobody raised it this round, so it is not ruled.
+- Carried from round 1: CI on any fix SHA, the host smoke receipt, live Orca sidebar behavior, routing behavior with no automated proof, and the corrupt loose ref read as absent.
+- The row 2 Smoke receipt in the PR body: not checked (no PR inspected).
