@@ -20,10 +20,12 @@ worktree manager, so the new branch gets its own directory and Orca's sidebar ca
                              path defensively (several possible JSON shapes), translates a
                              Windows UNC WSL path to its Linux form, and accepts it only when
                              `git worktree list` agrees the path holds `flow/S` — falling back
-                             to what git lists on that branch otherwise. Then copies any
+                             to what git lists on that branch otherwise. An existing
+                             `flow/S` worktree is reused without calling Orca. Then copies any
                              untracked file matching `.worktreeinclude` (default `.env`,
-                             `.env.*`) into the new worktree as a backstop to Orca's own copy,
-                             without overwriting, reporting names only — file contents are
+                             `.env.*`) into the new or reused worktree as a backstop to Orca's
+                             own copy, without overwriting or leaving the worktree through a
+                             symlinked parent, reporting names only — file contents are
                              never read into this process's output.
 
 Output is one JSON object; exit 0 ok, 1 findings, 2 usage. Fail-closed: a git call that
@@ -80,8 +82,15 @@ def toplevel(repo):
 
 
 def rev(repo, name):
+    """The commit `name` resolves to, or None when it does not exist. `--verify -q` exits 1
+    for a missing ref; any other non-zero exit means git could not check (could-not-check,
+    never "absent" — conventions.md -> Fail-closed guards)."""
     result = git(repo, "rev-parse", "--verify", "-q", f"{name}^{{commit}}", check=False)
-    return result.stdout.strip() if result.returncode == 0 else None
+    if result.returncode == 0:
+        return result.stdout.strip()
+    if result.returncode == 1:
+        return None
+    raise CouldNotCheck(f"git rev-parse --verify {name} failed: {result.stderr.strip()}")
 
 
 def worktree_branches(repo):
@@ -124,7 +133,7 @@ def detect(repo):
     than ORCA_CLI_COMMAND (ORCA_AGENT_HOOK_TOKEN is a secret; the rest are just names)."""
     override = os.environ.get("DEVFLOW_ORCA")
     findings = []
-    env_orca = bool(os.environ.get("ORCA_WORKTREE_ID") or os.environ.get("ORCA_TERMINAL_HANDLE"))
+    env_orca = "ORCA_WORKTREE_ID" in os.environ or "ORCA_TERMINAL_HANDLE" in os.environ
     if override == "1":
         orca, source = True, "override"
     elif override == "0":
@@ -162,9 +171,15 @@ def copy_worktreeinclude(root, worktree_path):
         for pattern in DEFAULT_INCLUDE_PATTERNS:
             args += ["-x", pattern]
     listed = git(root, *args).stdout.split("\0")
+    real_wt = os.path.realpath(worktree_path)
     copied, kept = [], []
     for rel in filter(None, listed):
         src, dst = os.path.join(root, rel), os.path.join(worktree_path, rel)
+        # A symlinked parent in the new worktree (committed on the base branch) would carry a
+        # local secret outside it. Every destination's real parent stays under the worktree.
+        if os.path.commonpath([os.path.realpath(os.path.dirname(dst)), real_wt]) != real_wt:
+            raise CouldNotCheck(f"copying {rel!r} would leave the new worktree through a "
+                                "symlinked parent directory; refused")
         if os.path.lexists(dst):
             kept.append(rel)
             continue
@@ -209,7 +224,7 @@ def cmd_create(repo, args):
     if rev(root, f"refs/heads/{branch}") is not None:
         existing = worktree_branches(root).get(branch)
         if existing is not None:
-            return [], {"path": existing, "branch": branch, "existing": True}
+            return finish(root, existing, branch, existing=True)
         return [finding("branch-exists", f"refs/heads/{branch} already exists but no "
                         "worktree holds it; Orca would silently suffix the new one — check "
                         "it out yourself, or set DEVFLOW_ORCA=0")], {}
@@ -221,7 +236,8 @@ def cmd_create(repo, args):
     except subprocess.TimeoutExpired:
         return [finding("orca-failed", "orca worktree create timed out after 300s")], {}
     if proc.returncode != 0:
-        tail = "\n".join(proc.stderr.strip().splitlines()[-20:])
+        # Bounded tail (ledger round 1, Q1 → B): last 20 lines, each cut at 200 chars.
+        tail = "\n".join(line[:200] for line in proc.stderr.strip().splitlines()[-20:])
         return [finding("orca-failed", f"orca worktree create exited {proc.returncode}: "
                         f"{tail} — if this checkout is not an Orca project, set "
                         "DEVFLOW_ORCA=0 to branch in place")], {}
@@ -251,13 +267,18 @@ def cmd_create(repo, args):
         return [finding("worktree-not-found", f"{branch} is not registered in "
                         "git worktree list after orca worktree create")], {}
 
+    return finish(root, path, branch, existing=False, path_source=path_source)
+
+
+def finish(root, path, branch, **extra):
+    """Run the `.worktreeinclude` backstop on a new or reused worktree, so a retry after a
+    failed copy completes it rather than reporting success with files still missing."""
     try:
         copied, kept = copy_worktreeinclude(root, path)
     except CouldNotCheck as exc:
         # The worktree exists; say where, so the human can finish the copy by hand.
-        return [finding("copy-failed", str(exc))], {"path": path, "branch": branch}
-    return [], {"path": path, "branch": branch, "path_source": path_source, "existing": False,
-                "copied": copied, "kept": kept}
+        return [finding("copy-failed", str(exc))], {"path": path, "branch": branch, **extra}
+    return [], {"path": path, "branch": branch, **extra, "copied": copied, "kept": kept}
 
 
 COMMANDS = {"detect": cmd_detect, "create": cmd_create}

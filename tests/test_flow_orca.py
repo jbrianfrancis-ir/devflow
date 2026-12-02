@@ -50,6 +50,9 @@ mode = os.environ.get("ORCA_STUB_MODE", "success")
 if mode == "fail":
     sys.stderr.write("stub: boom, worktree create failed\n")
     sys.exit(1)
+if mode == "failnoisy":
+    sys.stderr.write("x" * 500 + "\n")
+    sys.exit(3)
 
 args = sys.argv[1:]
 name = args[args.index("--name") + 1]
@@ -58,8 +61,10 @@ base = args[args.index("--base-branch") + 1]
 
 root = os.getcwd()
 target = os.path.join(os.path.dirname(root), name + "-wt")
-subprocess.run(["git", "worktree", "add", "-b", branch, target, base], cwd=root, check=True,
-               capture_output=True)
+if mode != "ghost":
+    # "ghost": Orca reports a worktree that git never registered.
+    subprocess.run(["git", "worktree", "add", "-b", branch, target, base], cwd=root,
+                   check=True, capture_output=True)
 
 if mode == "precopy" and os.path.exists(os.path.join(root, ".env")):
     with open(os.path.join(target, ".env"), "w") as fh:
@@ -182,6 +187,12 @@ class DetectTest(OrcaRepo):
         self.assertEqual(rc, 1)
         self.assertIn("bad-override", self.codes(result))
 
+    def test_empty_but_present_signal_counts(self):
+        rc, result, _ = self.detect(self.repo, self.orca_env(ORCA_WORKTREE_ID=""))
+        self.assertEqual(rc, 0, result)
+        self.assertTrue(result["orca"])
+        self.assertEqual(result["source"], "env")
+
     def test_no_orca_cli_is_a_finding(self):
         rc, result, _ = self.detect(self.repo, self.env(ORCA_WORKTREE_ID="w1"))
         self.assertEqual(rc, 1)
@@ -249,6 +260,62 @@ class CreateTest(OrcaRepo):
         self.assertTrue(result["existing"])
         self.assertEqual(result["path"], os.path.realpath(existing))
         self.assertFalse(os.path.exists(self.argv_file))
+
+    def test_existing_worktree_still_gets_the_backstop_copy(self):
+        existing = os.path.join(self.tmp, "existing-wt")
+        git(self.repo, "worktree", "add", "-q", "-b", "flow/exist-slug", existing)
+        Path(self.repo, ".env").write_text("TOPSECRET=shh\n")
+        rc, result, stderr = self.create(self.repo, "exist-slug", "main", self.orca_env())
+        self.assertEqual(rc, 0, result)
+        self.assertEqual(result["copied"], [".env"])
+        self.assertTrue(Path(existing, ".env").exists())
+        self.assertFalse(os.path.exists(self.argv_file))
+        self.assertNotIn("TOPSECRET", json.dumps(result) + stderr)
+
+    def test_git_failure_on_branch_check_is_could_not_check(self):
+        # A git shim that fails (rc 128) only on the existing-branch lookup: that must read
+        # as could-not-check, never as "branch absent" followed by an Orca call.
+        shim_dir = os.path.join(self.tmp, "shim")
+        os.makedirs(shim_dir)
+        shim = Path(shim_dir, "git")
+        shim.write_text("#!/bin/sh\ncase \"$*\" in *refs/heads/flow/*) "
+                        "echo 'fatal: simulated' >&2; exit 128;; esac\n"
+                        f"exec {shutil.which('git')} \"$@\"\n")
+        shim.chmod(0o755)
+        env = self.orca_env(PATH=os.pathsep.join([shim_dir, self.bindir, GIT_BIN_DIR]))
+        rc, result, _ = self.create(self.repo, "shim-slug", "main", env)
+        self.assertEqual(rc, 1, result)
+        self.assertEqual(self.codes(result), {"could-not-check"})
+        self.assertFalse(os.path.exists(self.argv_file))
+
+    def test_copy_refused_through_a_symlinked_parent(self):
+        outside = os.path.join(self.tmp, "outside")
+        os.makedirs(outside)
+        git(self.repo, "checkout", "-q", "-b", "evil")
+        os.symlink(outside, os.path.join(self.repo, "config"))
+        git(self.repo, "add", "config")
+        git(self.repo, "commit", "-q", "-m", "symlinked parent")
+        git(self.repo, "checkout", "-q", "main")
+        os.makedirs(os.path.join(self.repo, "config"))
+        Path(self.repo, "config", ".env").write_text("TOPSECRET=shh\n")
+        rc, result, stderr = self.create(self.repo, "evil-slug", "evil", self.orca_env())
+        self.assertEqual(rc, 1, result)
+        self.assertEqual(self.codes(result), {"copy-failed"})
+        self.assertEqual(os.listdir(outside), [])
+        self.assertNotIn("TOPSECRET", json.dumps(result) + stderr)
+
+    def test_orca_stderr_tail_is_bounded(self):
+        rc, result, _ = self.create(self.repo, "noisy-slug", "main", self.orca_env("failnoisy"))
+        self.assertEqual(rc, 1)
+        detail = result["findings"][0]["detail"]
+        self.assertIn("x" * 200, detail)
+        self.assertNotIn("x" * 201, detail)
+
+    def test_unregistered_path_is_never_returned(self):
+        rc, result, _ = self.create(self.repo, "ghost-slug", "main", self.orca_env("ghost"))
+        self.assertEqual(rc, 1, result)
+        self.assertEqual(self.codes(result), {"worktree-not-found"})
+        self.assertNotIn("path", result)
 
     def test_env_copied_and_secret_hidden_from_output(self):
         Path(self.repo, ".env").write_text("TOPSECRET=shh\n")
