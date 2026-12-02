@@ -3,7 +3,7 @@
 
 ## Position
 Phase: none active | Status: complete — Documentation Restructure project done
-Last: 2026-11-12 — last shipped 0.54.0 on main
+Last: 2026-12-02 — quick 017 Orca worktrees executed, PR pending
 Next: none queued — start new work with /flow-quick or a new project
 
 ## Gate
@@ -28,5 +28,6 @@ Signature: rule8:phase04:plans4/4:verifverified
 - none
 
 ## Session
-Stopped: no active phase — 0.55.0 architecture refresh open as PR #85 (feat/arch-refresh)
-Resume: /flow-ci 85, then /flow-status
+Stopped: quick 017 (Orca worktree support) executed + live-checked on
+flow/orca-worktree; /flow-pr --adversarial in progress (2026-12-02)
+Resume: /flow-ci <PR> once opened, then /flow-status
