@@ -16,7 +16,3 @@ One line per completed state-changing skill run. Warm-start + audit trail; conte
 - 2026-09-08 | /flow-ci | main protected (human decision, option 1): `validate` required,
   PR required at 0 approvals (1 would deadlock a solo repo), admin bypass kept, strict=false.
   #36's version-bump gate now blocks the merge path; an admin push still bypasses it | CONTINUE
-- 2026-09-08 | /flow-ci | PR #36 found already merged (e665a01, 2026-09-04) — `validate` green,
-  zero review threads, nothing to fix; milestone 'Documentation Restructure' complete. Live check
-  showed main still has no branch protection or rulesets, so the version-bump gate #36 shipped
-  reports without enforcing — the gate merging deferred is still open | GATE
