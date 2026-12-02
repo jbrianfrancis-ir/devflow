@@ -278,5 +278,20 @@ class CreateTest(OrcaRepo):
         self.assertFalse(Path(result["path"], ".env").exists())
 
 
+SKILLS = ["flow-new", "flow-execute", "flow-harden", "flow-quick"]
+
+
+class SkillRoutesTest(unittest.TestCase):
+    def test_each_skill_points_at_the_orca_contract(self):
+        for name in SKILLS:
+            text = (ROOT / f"plugins/devflow/skills/{name}/SKILL.md").read_text()
+            self.assertTrue("flow-orca.py" in text or "Orca worktrees" in text,
+                            f"{name}/SKILL.md names neither flow-orca.py nor Orca worktrees")
+
+    def test_flow_new_keeps_its_in_place_branch_command(self):
+        text = (ROOT / "plugins/devflow/skills/flow-new/SKILL.md").read_text()
+        self.assertIn("git checkout -b flow/<project-slug> <base>", text)
+
+
 if __name__ == "__main__":
     unittest.main()

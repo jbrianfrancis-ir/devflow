@@ -11,6 +11,8 @@ description: Production-hardening pass - audit the codebase against the Aspire p
 
 Context rules: read `.planning/STATE.md` first; paths not contents.
 
+On the base branch → create the feature branch per `{devflow_root}/references/conventions.md` → Orca worktrees in an Orca primary checkout.
+
 **Pre-flight**, in this order — the verified check comes **first**, because `DONE` is the contract's terminal state and must never be emitted on a state this skill did not establish (autonomy.md → Status line):
 
 1. **All ROADMAP phases verified?** No → list what's pending and stop; hardening unfinished work wastes a pass. On a deploy-N/A project stop with `FLOW: CONTINUE | phase {N}/{T} not verified | next: /flow-next`, never `DONE` — a half-built project reported as finished is read that way by every consumer of the status contract (`docs/status-contract.md`), including `flow-fleet.py --json` and any `/goal` or `/loop` run driving on it.
