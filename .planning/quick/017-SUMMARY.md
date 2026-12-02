@@ -21,4 +21,4 @@ flow-harden and flow-quick each point at it, flow-new's in-place
 `git checkout -b flow/<project-slug> <base>` kept verbatim. docs/parallel-work.md,
 README and `changes/orca-worktree.md` (bump: minor) round it out. Full smoke:
 validate-plugin, check-links, site/build --check, budget-count --check all green;
-unittest discover 613 tests, 2 pre-existing unrelated errors (see deferred).
+unittest discover 613 tests, 2 pre-existing unrelated errors (fixed in review round 1, LEDGER.md row 7).

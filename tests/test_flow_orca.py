@@ -51,7 +51,8 @@ if mode == "fail":
     sys.stderr.write("stub: boom, worktree create failed\n")
     sys.exit(1)
 if mode == "failnoisy":
-    sys.stderr.write("x" * 500 + "\n")
+    # 25 numbered lines, each far past the 200-char cap: only the last 20 may survive.
+    sys.stderr.write("".join(f"L{i:02d}" + "x" * 500 + "\n" for i in range(25)))
     sys.exit(3)
 
 args = sys.argv[1:]
@@ -308,7 +309,10 @@ class CreateTest(OrcaRepo):
         rc, result, _ = self.create(self.repo, "noisy-slug", "main", self.orca_env("failnoisy"))
         self.assertEqual(rc, 1)
         detail = result["findings"][0]["detail"]
-        self.assertIn("x" * 200, detail)
+        for i in range(5, 25):
+            self.assertIn(f"L{i:02d}", detail)
+        for i in range(5):
+            self.assertNotIn(f"L{i:02d}", detail)
         self.assertNotIn("x" * 201, detail)
 
     def test_unregistered_path_is_never_returned(self):
