@@ -69,6 +69,23 @@ class Fixture:
                         f"DevFlow-Plan: {plan}", cwd=path)
         return path
 
+    def foreign(self, name="jbrianfrancis-ir/deferred-todos"):
+        """An Orca-style worktree cut from main, not by the wave."""
+        path = self.root / f"orca-{name.rsplit('/', 1)[-1]}"
+        self.git(self.repo, "worktree", "add", "-q", "-b", name, str(path), "main")
+        return path
+
+    def register(self, worktree, branch=None):
+        return self.run("register", "--worktree", str(worktree),
+                        *(["--branch", branch] if branch else []))
+
+    def strip_ledger(self):
+        """Simulate a wave state written before `wave_worktrees`/`wave_branches` existed."""
+        state = json.loads(self.state_path().read_text())
+        state.pop("wave_worktrees", None)
+        state.pop("wave_branches", None)
+        self.state_path().write_text(json.dumps(state))
+
     def run(self, *args):
         result = subprocess.run([sys.executable, str(SCRIPT), *args, "--repo", str(self.repo)],
                                 capture_output=True, text=True, env=self.env)
@@ -497,6 +514,7 @@ class WaveEndTest(LandTestCase):
     def test_fails_on_a_leftover_task_worktree(self):
         self.fx.run("wave-start")
         wt = self.fx.task("01-01", [("a.txt", "a\n")])
+        self.fx.register(wt)
         self.fx.git(self.fx.repo, "branch", "-m", "flow-task/01-01", "renamed-away")
         code, report = self.fx.run("wave-end")
         self.assertEqual(code, 1)
@@ -523,12 +541,150 @@ class WaveEndTest(LandTestCase):
         self.assertEqual(code, 1)
         self.assertEqual(report["findings"][0]["paths"], ["flow-task/01-01"])
 
-    def test_fails_on_any_branch_the_wave_created(self):
+    def test_ignores_a_foreign_orca_worktree(self):
+        self.fx.run("wave-start")
+        self.fx.foreign()
+        code, report = self.fx.run("wave-end")
+        self.assertEqual(code, 0, report)
+        self.assertEqual(report["findings"], [])
+        self.assertFalse(self.fx.state_path().exists())
+
+    def test_ignores_an_unregistered_foreign_branch(self):
         self.fx.run("wave-start")
         self.fx.git(self.fx.repo, "branch", "worktree-agent-x")
         code, report = self.fx.run("wave-end")
+        self.assertEqual(code, 0, report)
+        self.assertFalse(self.fx.state_path().exists())
+
+    def test_fails_on_a_registered_leftover_branch(self):
+        self.fx.run("wave-start")
+        self.fx.git(self.fx.repo, "branch", "worktree-agent-x")
+        wt = self.fx.task("01-01", [("a.txt", "a\n")])
+        self.assertEqual(self.fx.register(wt, "worktree-agent-x")[0], 0)
+        self.assertEqual(self.fx.land("01-01", wt)[0], 0)
+        code, report = self.fx.run("wave-end")
         self.assertEqual(code, 1)
+        self.assertEqual(kinds(report), ["leftover-branch"])
         self.assertEqual(report["findings"][0]["paths"], ["worktree-agent-x"])
+
+    def test_fails_on_a_registered_leftover_worktree_then_passes_after_land(self):
+        self.fx.run("wave-start")
+        wt = self.fx.task("01-01", [("a.txt", "a\n")])
+        self.assertEqual(self.fx.register(wt, "flow-task/01-01")[0], 0)
+        code, report = self.fx.run("wave-end")
+        self.assertEqual(code, 1)
+        self.assertIn(str(wt), next(f for f in report["findings"]
+                                    if f["kind"] == "leftover-worktree")["paths"])
+        self.assertTrue(self.fx.state_path().exists())
+        self.assertEqual(self.fx.land("01-01", wt)[0], 0)
+        code, report = self.fx.run("wave-end")
+        self.assertEqual(code, 0, report)
+        self.assertFalse(self.fx.state_path().exists())
+
+    def test_fails_on_a_registered_worktree_on_a_non_task_branch(self):
+        self.fx.run("wave-start")
+        path = self.fx.root / "agent-y"
+        self.fx.git(self.fx.repo, "worktree", "add", "-q", "-b", "worktree-agent-y", str(path),
+                    "HEAD")
+        self.assertEqual(self.fx.register(path)[0], 0)
+        code, report = self.fx.run("wave-end")
+        self.assertEqual(code, 1)
+        self.assertIn("leftover-worktree", kinds(report))
+        self.fx.git(self.fx.repo, "worktree", "remove", str(path))
+        self.fx.git(self.fx.repo, "branch", "-D", "worktree-agent-y")
+        code, report = self.fx.run("wave-end")
+        self.assertEqual(code, 0, report)
+
+    def test_old_state_ignores_foreign_worktrees(self):
+        self.fx.run("wave-start")
+        self.fx.strip_ledger()
+        self.fx.foreign()
+        code, report = self.fx.run("wave-end")
+        self.assertEqual(code, 0, report)
+        self.assertFalse(self.fx.state_path().exists())
+
+    def test_old_state_still_fails_on_a_task_worktree(self):
+        self.fx.run("wave-start")
+        self.fx.strip_ledger()
+        wt = self.fx.task("01-01", [("a.txt", "a\n")])
+        code, report = self.fx.run("wave-end")
+        self.assertEqual(code, 1)
+        branch_finding = next(f for f in report["findings"] if f["kind"] == "leftover-branch")
+        worktree_finding = next(f for f in report["findings"] if f["kind"] == "leftover-worktree")
+        self.assertEqual(branch_finding["paths"], ["flow-task/01-01"])
+        self.assertIn(str(wt), worktree_finding["paths"])
+
+    def test_a_planning_only_commit_before_close_is_recoverable(self):
+        self.fx.run("wave-start")
+        wt = self.fx.task("01-01", [("a.txt", "a\n")])
+        self.assertEqual(self.fx.land("01-01", wt)[0], 0)
+        wt2 = self.fx.task("01-02", [("b.txt", "b\n")])
+        self.fx.commit(".planning/STATE.md", "Position: done\n", "chore(flow): position")
+        code, report = self.fx.run("leak-check")
+        self.assertEqual(code, 1)
+        self.assertIn("HEAD moved", report["findings"][0]["detail"])
+        code, report = self.fx.run("wave-end")
+        self.assertEqual(code, 1)
+        found = kinds(report)
+        self.assertIn("leftover-worktree", found)
+        self.assertIn("leftover-branch", found)
+        self.assertNotIn("leak", found)
+        self.assertTrue(self.fx.state_path().exists())
+        self.fx.git(self.fx.repo, "worktree", "remove", "--force", str(wt2))
+        self.fx.git(self.fx.repo, "branch", "-D", "flow-task/01-02")
+        code, report = self.fx.run("wave-end")
+        self.assertEqual(code, 0, report)
+        self.assertFalse(self.fx.state_path().exists())
+
+    def test_a_planning_only_commit_with_a_foreign_worktree_removed(self):
+        self.fx.run("wave-start")
+        foreign = self.fx.foreign()
+        self.fx.commit(".planning/STATE.md", "Position: done\n", "chore(flow): position")
+        self.fx.git(self.fx.repo, "worktree", "remove", str(foreign))
+        code, report = self.fx.run("wave-end")
+        self.assertEqual(code, 0, report)
+
+    def test_a_product_commit_mid_wave_still_leaks_at_wave_end(self):
+        self.fx.run("wave-start")
+        self.fx.commit("src/app.py", "x\n", "feat: oops")
+        code, report = self.fx.run("wave-end")
+        self.assertEqual(code, 1)
+        self.assertIn("leak", kinds(report))
+        leak = next(f for f in report["findings"] if f["kind"] == "leak")
+        self.assertIn("HEAD moved", leak["detail"])
+        self.assertTrue(self.fx.state_path().exists())
+
+    def test_a_mixed_commit_still_leaks(self):
+        self.fx.run("wave-start")
+        (self.fx.repo / ".planning").mkdir(parents=True, exist_ok=True)
+        (self.fx.repo / ".planning" / "STATE.md").write_text("Position: done\n")
+        (self.fx.repo / "README.md").write_text("mixed\n")
+        self.fx.git(self.fx.repo, "add", ".planning/STATE.md", "README.md")
+        self.fx.git(self.fx.repo, "commit", "-q", "-m", "chore: mixed commit")
+        code, report = self.fx.run("wave-end")
+        self.assertEqual(code, 1)
+        self.assertIn("leak", kinds(report))
+
+    def test_a_rename_out_of_planning_still_leaks(self):
+        self.fx.commit(".planning/x.md", "x\n", "chore: planning file")
+        self.fx.run("wave-start")
+        (self.fx.repo / "src").mkdir(parents=True, exist_ok=True)
+        self.fx.git(self.fx.repo, "mv", ".planning/x.md", "src/x.md")
+        self.fx.git(self.fx.repo, "commit", "-q", "-m", "chore: move out of planning")
+        code, report = self.fx.run("wave-end")
+        self.assertEqual(code, 1)
+        self.assertIn("leak", kinds(report))
+
+    def test_a_rewound_head_still_leaks(self):
+        self.fx.run("wave-start")
+        wave_base = self.fx.head()
+        wt = self.fx.task("01-01", [("a.txt", "a\n")])
+        self.assertEqual(self.fx.land("01-01", wt)[0], 0)
+        self.fx.git(self.fx.repo, "reset", "-q", "--hard", wave_base)
+        self.fx.commit(".planning/STATE.md", "Position: done\n", "chore(flow): position")
+        code, report = self.fx.run("wave-end")
+        self.assertEqual(code, 1)
+        self.assertIn("leak", kinds(report))
 
     def test_fails_on_a_leak(self):
         self.fx.run("wave-start")
@@ -543,6 +699,64 @@ class WaveEndTest(LandTestCase):
         code, report = self.fx.run("wave-end")
         self.assertEqual(code, 1)
         self.assertEqual(kinds(report), ["locked"])
+
+
+class RegisterTest(LandTestCase):
+    def test_registers_worktree_and_branch(self):
+        self.fx.run("wave-start")
+        wt = self.fx.task("01-01", [("a.txt", "a\n")])
+        code, report = self.fx.register(wt, "flow-task/01-01")
+        self.assertEqual(code, 0, report)
+        state = json.loads(self.fx.state_path().read_text())
+        self.assertIn(str(wt.resolve()), state["wave_worktrees"])
+        self.assertIn("flow-task/01-01", state["wave_branches"])
+
+    def test_registering_twice_is_idempotent(self):
+        self.fx.run("wave-start")
+        wt = self.fx.task("01-01", [("a.txt", "a\n")])
+        self.fx.register(wt, "flow-task/01-01")
+        self.fx.register(wt, "flow-task/01-01")
+        state = json.loads(self.fx.state_path().read_text())
+        self.assertEqual(state["wave_worktrees"].count(str(wt.resolve())), 1)
+        self.assertEqual(state["wave_branches"].count("flow-task/01-01"), 1)
+
+    def test_refuses_without_a_wave(self):
+        code, report = self.fx.register(self.fx.repo)
+        self.assertEqual(code, 1)
+        self.assertEqual(kinds(report), ["no-wave"])
+
+    def test_refuses_the_main_checkout_as_the_worktree(self):
+        self.fx.run("wave-start")
+        code, report = self.fx.register(self.fx.repo)
+        self.assertEqual(code, 1)
+        self.assertEqual(kinds(report), ["usage"])
+
+    def test_refuses_an_unregistered_path(self):
+        self.fx.run("wave-start")
+        code, report = self.fx.register(self.fx.root / "nope")
+        self.assertEqual(code, 1)
+        self.assertEqual(kinds(report), ["unregistered-worktree"])
+
+    def test_refuses_a_nonexistent_branch(self):
+        self.fx.run("wave-start")
+        wt = self.fx.task("01-01", [("a.txt", "a\n")])
+        code, report = self.fx.register(wt, "no-such-branch")
+        self.assertEqual(code, 1)
+        self.assertEqual(kinds(report), ["no-branch"])
+
+    def test_refuses_the_feature_branch_as_the_registered_branch(self):
+        self.fx.run("wave-start")
+        wt = self.fx.task("01-01", [("a.txt", "a\n")])
+        code, report = self.fx.register(wt, "flow/demo")
+        self.assertEqual(code, 1)
+        self.assertEqual(kinds(report), ["usage"])
+
+    def test_refuses_main_as_the_registered_branch(self):
+        self.fx.run("wave-start")
+        wt = self.fx.task("01-01", [("a.txt", "a\n")])
+        code, report = self.fx.register(wt, "main")
+        self.assertEqual(code, 1)
+        self.assertEqual(kinds(report), ["usage"])
 
 
 class NoPushTest(unittest.TestCase):
