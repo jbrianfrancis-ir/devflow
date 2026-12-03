@@ -12,10 +12,3 @@ One line per completed state-changing skill run. Warm-start + audit trail; conte
 - 2026-09-08 | /flow-pr | PR #37 opened (github.com/jbrianfrancis-ir/devflow/pull/37) — quick 013,
   v0.21.0; 2 rounds x 3 lenses, 1 blocking fixed (ARCHITECTURE claimed 'direct pushes are closed
   off' while enforce_admins is false — caught by 2 lenses), round 2 clean | CONTINUE
-- 2026-09-08 | /flow-quick | quick 013 (v0.21.0): ARCHITECTURE gains `## CI gates` — which gates must
-  hold, that the version gate is PR-only, and that admins bypass — replacing the false "the standing
-  CI gate" claim; template stack examples → .NET 10 / C# 14 with the feed rule generalized to the
-  whole table. Smoke green; version gate verified locally against origin/main | CONTINUE
-- 2026-09-08 | /flow-ci | main protected (human decision, option 1): `validate` required,
-  PR required at 0 approvals (1 would deadlock a solo repo), admin bypass kept, strict=false.
-  #36's version-bump gate now blocks the merge path; an admin push still bypasses it | CONTINUE
