@@ -3,7 +3,7 @@
 
 ## Position
 Phase: none active | Status: complete — Documentation Restructure project done
-Last: 2026-12-03 — quick 018 wave-end ignores foreign worktrees
+Last: 2026-12-03 — quick 018 wave-end ignores foreign worktrees, PR #100 opened
 Next: none queued — start new work with /flow-quick or a new project
 
 ## Gate
@@ -28,6 +28,6 @@ Signature: rule8:phase04:plans4/4:verifverified
 - none
 
 ## Session
-Stopped: quick 018 (wave-end foreign worktrees) on fix/wave-end-foreign-worktrees,
-PR pending /flow-pr --adversarial; merge is a human GO
-Resume: /flow-ci <PR>, then /flow-status
+Stopped: quick 018 (wave-end foreign worktrees) open as PR #100
+(fix/wave-end-foreign-worktrees), 1 adversarial round closed; merge is a human GO
+Resume: /flow-ci 100, then /flow-status
