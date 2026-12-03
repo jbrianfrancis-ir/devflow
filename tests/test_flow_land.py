@@ -758,6 +758,25 @@ class RegisterTest(LandTestCase):
         self.assertEqual(code, 1)
         self.assertEqual(kinds(report), ["usage"])
 
+    def test_a_malformed_ledger_fails_closed(self):
+        # An unregistered non-task worktree: wave-end has no leftovers, so only the ledger
+        # type check stands between a corrupt ledger and a wave-end that clears the state.
+        self.fx.run("wave-start")
+        agent = self.fx.root / "agent-z"
+        self.fx.git(self.fx.repo, "worktree", "add", "-q", "-b", "worktree-agent-z", str(agent),
+                    "HEAD")
+        good = json.loads(self.fx.state_path().read_text())
+        for field in ("wave_worktrees", "wave_branches"):
+            for bad in ("notalist", ["ok", 7], {"x": 1}):
+                for command in (("register", "--worktree", str(agent)), ("wave-end",)):
+                    with self.subTest(field=field, bad=bad, command=command[0]):
+                        written = json.dumps({**good, field: bad})
+                        self.fx.state_path().write_text(written)
+                        code, report = self.fx.run(*command)
+                        self.assertEqual(code, 1, report)
+                        self.assertEqual(kinds(report), ["could-not-check"])
+                        self.assertEqual(self.fx.state_path().read_text(), written)
+
 
 class NoPushTest(unittest.TestCase):
     def test_script_never_invokes_push_or_fetch(self):
