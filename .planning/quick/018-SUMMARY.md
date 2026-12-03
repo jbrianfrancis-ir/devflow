@@ -7,28 +7,16 @@ deviations: []
 human_checks: []
 deferred: []
 ---
-`flow-land.py wave-end` now flags only `flow-task/*` worktrees/branches or ones registered
-with the new `register` subcommand; Orca/human/other-tool worktrees and branches are ignored.
-Older wave state (no `wave_worktrees`/`wave_branches`) falls back to `flow-task/*` naming.
-`leak_findings` gained `planning_moves_ok`, used only by `wave-end`, to tolerate a HEAD move
-whose only content is a `.planning/`-only commit made before the close; `leak-check` and
-`land` stay strict. flow-execute SKILL.md and conventions.md wording updated to match; a
-new `changes/wave-end-foreign-worktrees.md` fragment (bump: patch) ships the note.
+`wave-end` flags only `flow-task/*` or `register`ed worktrees/branches; Orca/human ones
+are ignored. Old state (no ledger) falls back to `flow-task/*`. `wave-end` alone tolerates a
+`.planning/`-only HEAD move on top of expected_head. Skill + conventions match; patch fragment.
 
-Pre-fix run of the new tests against the unchanged script: 5 failures + 13 errors (13 errors
-were `register`-subcommand-missing JSON parse failures in `RegisterTest` and the three
-`test_fails_on_a_registered_*` tests, plus a test-harness `git mv` fix unrelated to the
-behavior under test). Failing tests: `test_ignores_a_foreign_orca_worktree`,
-`test_ignores_an_unregistered_foreign_branch`, `test_old_state_ignores_foreign_worktrees`,
-`test_a_planning_only_commit_before_close_is_recoverable`,
-`test_a_planning_only_commit_with_a_foreign_worktree_removed`.
+Tier: behavior (tasks 1, 3), small (task 2). Pre-fix (new tests vs origin/main script):
+5 FAIL (foreign worktree, foreign branch, old-state foreign, both .planning recoveries),
+12 ERROR (`register` missing). Plants: snapshot set-difference restored, `flow-task/*`
+worktree clause dropped, `planning_moves_ok` on leak-check: each failed its test; reverted.
 
-Falsify plants (never committed, all reverted and confirmed byte-identical before real
-verify): (1) restored `extra = sorted(set(worktrees(repo)) - set(state["worktrees"]))` in
-`cmd_wave_end` → `test_ignores_a_foreign_orca_worktree` failed. (2) dropped the
-`startswith(TASK_PREFIX)` worktree clause → `test_old_state_still_fails_on_a_task_worktree`
-errored (StopIteration, no leftover-worktree finding). (3) passed `planning_moves_ok=True`
-from `cmd_leak_check` → `test_a_planning_only_commit_before_close_is_recoverable`'s
-leak-check assertion failed (0 != 1). Task 3's falsify (fragment moved out of `changes/`)
-required a temporary commit since `check-change-fragment.py` diffs committed history, not
-the working tree; confirmed FAIL, then `git reset --hard HEAD~1` undid it exactly.
+Receipt (the executor recorded none; review round 3 re-ran at 96d585f, orchestrator at
+5289b73): `validate-plugin.py` OK; `unittest discover -s tests` 641 OK (skipped=2);
+`check-links.py` 0 failures; `site/build.py --check` up to date; `budget-count.sh --check`
+prompt_lines 3462; `check-change-fragment.py origin/main` 0 failures.
