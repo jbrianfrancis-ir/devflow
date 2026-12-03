@@ -5,8 +5,10 @@
 `flow-task/<NN-MM>` cut at the wave base. This script is the only landing authority:
 
   wave-start --repo <main>   record the wave base (HEAD, branch, worktrees, branches) in a
-                             state file under the main checkout's git dir, never the tree.
-                             Refuses on a base branch, a detached HEAD, or any tracked change
+                             state file under the main checkout's git dir, never the tree; the
+                             worktrees/branches snapshot is kept for compatibility only — it no
+                             longer judges leftovers, `register` does. Refuses on a base branch,
+                             a detached HEAD, or any tracked change
                              (modified, staged, deleted, renamed, conflicted). Untracked files
                              already present are the human's own and are allowed: each is
                              recorded in `baseline_untracked` as {path: "sha256:<hex>"} (a
@@ -23,8 +25,16 @@
                              prove with `git cherry` that every task commit landed, then remove
                              the worktree and delete the task branch. One plan per call; a lock
                              file refuses a concurrent land. A conflict is aborted, never resolved.
-  wave-end --repo <main>     no `flow-task/*` branch, no branch or worktree created during the
-                             wave, no land lock, and a clean leak-check. Success clears the state.
+  register --repo <main> --worktree <path> [--branch <name>]
+                             record a worktree (and optional branch) the wave just spawned in
+                             the wave state; a ledger only — land stays the cleanup authority.
+  wave-end --repo <main>     no `flow-task/*` branch or worktree, none registered by this wave
+                             still around, no land lock, and a clean leak-check; never the main
+                             checkout or anything unregistered and not `flow-task/*` — a worktree
+                             or branch the wave did not spawn (Orca, the human, other tools) is
+                             ignored. A HEAD move limited to `.planning/` on top of the recorded
+                             base is tolerated here only — leak-check and land stay strict.
+                             Success clears the state.
 
 Local only: nothing here pushes, fetches, or writes any ref other than the current feature
 branch and the task branches it deletes, and every subcommand refuses to run on the base
@@ -230,14 +240,39 @@ def base_branch_findings(repo, branch):
     return []
 
 
-def leak_findings(repo, state):
-    """The main checkout must be exactly where the wave left it."""
+def wave_ledger(state, key):
+    """The worktrees/branches this wave registered as its own. Absent (older state) is empty."""
+    items = state.get(key, [])
+    if not isinstance(items, list) or not all(isinstance(item, str) for item in items):
+        raise CouldNotCheck(f"wave state {key} is not a list of strings")
+    return items
+
+
+def planning_only_move(repo, expected, head):
+    """True only when HEAD moved past `expected` by commit(s) that touch nothing outside
+    `.planning/` — a STATE/JOURNAL commit made before wave-end could close the wave."""
+    if head is None:
+        return False
+    ancestor = git(repo, "merge-base", "--is-ancestor", expected, head, check=False)
+    if ancestor.returncode == 1:
+        return False
+    if ancestor.returncode != 0:
+        raise CouldNotCheck(f"git merge-base --is-ancestor failed: {ancestor.stderr.strip()}")
+    names = out(repo, "diff", "--no-renames", "--name-only", expected, head).splitlines()
+    return all(path.startswith(".planning/") for path in names)
+
+
+def leak_findings(repo, state, planning_moves_ok=False):
+    """The main checkout must be exactly where the wave left it. `planning_moves_ok` (wave-end
+    only) tolerates a HEAD move whose only content is a `.planning/`-only commit made before
+    the close; leak-check and land never pass this and stay strict."""
     findings = []
     branch = current_branch(repo)
     if branch != state["branch"]:
         findings.append(finding("leak", f"branch moved: {state['branch']!r} -> {branch!r}"))
     head = rev(repo, "HEAD")
-    if head != state["expected_head"]:
+    if head != state["expected_head"] and not (
+            planning_moves_ok and planning_only_move(repo, state["expected_head"], head)):
         findings.append(finding("leak", f"HEAD moved: expected {state['expected_head']}, "
                                 f"found {head}"))
     changed, altered = unexpected_changes(repo, baseline_of(state))
@@ -287,7 +322,7 @@ def cmd_wave_start(repo, args):
     baseline = {path: fingerprint(repo, path) for xy, path in entries if xy == "??"}
     state = {"branch": branch, "wave_base": head, "expected_head": head,
              "worktrees": sorted(worktrees(repo)), "branches": branches(repo), "landed": [],
-             "baseline_untracked": baseline}
+             "baseline_untracked": baseline, "wave_worktrees": [], "wave_branches": []}
     write_state(repo, state)
     return [], {"wave_base": head, "branch": branch, "baseline_untracked": sorted(baseline)}
 
@@ -425,30 +460,61 @@ def delete_host_branch(repo, name):
     return []
 
 
+def cmd_register(repo, args):
+    """Record a worktree (and optional branch) the wave just spawned, so wave-end knows it
+    is this wave's to clean up. A ledger only — land stays the cleanup authority."""
+    state = read_state(repo)
+    if state is None:
+        return [finding("no-wave", "no wave recorded; run wave-start first")], {}
+    wt = os.path.realpath(args.worktree)
+    if wt == repo:
+        return [finding("usage", "the main checkout is never a wave worktree")], {}
+    if wt not in worktrees(repo):
+        return [finding("unregistered-worktree", f"{wt} is not a worktree of this repo")], {}
+    worktree_ledger, branch_ledger = wave_ledger(state, "wave_worktrees"), wave_ledger(
+        state, "wave_branches")
+    if args.branch:
+        if rev(repo, f"refs/heads/{args.branch}") is None:
+            return [finding("no-branch", f"branch {args.branch!r} does not exist")], {}
+        if args.branch == state["branch"] or args.branch in protected_branches(repo):
+            return [finding("usage", f"--branch {args.branch!r} is not a wave worktree "
+                            "branch")], {}
+        if args.branch not in branch_ledger:
+            branch_ledger.append(args.branch)
+    if wt not in worktree_ledger:
+        worktree_ledger.append(wt)
+    state["wave_worktrees"], state["wave_branches"] = worktree_ledger, branch_ledger
+    write_state(repo, state)
+    return [], {"wave_worktrees": worktree_ledger, "wave_branches": branch_ledger}
+
+
 def cmd_wave_end(repo, args):
     state = read_state(repo)
     if state is None:
         return [finding("no-wave", "no wave recorded; run wave-start first")], {}
-    findings = leak_findings(repo, state)
+    findings = leak_findings(repo, state, planning_moves_ok=True)
     if os.path.exists(os.path.join(git_dir(repo), LOCK_FILE)):
         findings.append(finding("locked", "a land lock remains"))
+    wave_branches, wave_worktrees = wave_ledger(state, "wave_branches"), wave_ledger(
+        state, "wave_worktrees")
     now = branches(repo)
-    leftover = sorted(b for b in now if b.startswith(TASK_PREFIX)
-                      or (b not in state["branches"] and b != state["branch"]))
-    if leftover:
-        findings.append(finding("leftover-branch", "branches left behind by the wave",
-                                leftover))
-    extra = sorted(set(worktrees(repo)) - set(state["worktrees"]))
-    if extra:
-        findings.append(finding("leftover-worktree", "worktrees left behind by the wave",
-                                extra))
+    leftover_branches = sorted(b for b in now
+                               if b.startswith(TASK_PREFIX) or b in wave_branches)
+    if leftover_branches:
+        findings.append(finding("leftover-branch", "branches the wave spawned remain",
+                                leftover_branches))
+    leftover_worktrees = sorted(p for p, w in worktrees(repo).items() if p != repo and (
+        (w["branch"] or "").startswith(TASK_PREFIX) or p in wave_worktrees))
+    if leftover_worktrees:
+        findings.append(finding("leftover-worktree", "worktrees the wave spawned remain",
+                                leftover_worktrees))
     if not findings:
         os.remove(os.path.join(git_dir(repo), STATE_FILE))
     return findings, {"landed": state["landed"]}
 
 
 COMMANDS = {"wave-start": cmd_wave_start, "leak-check": cmd_leak_check,
-            "land": cmd_land, "wave-end": cmd_wave_end}
+            "land": cmd_land, "register": cmd_register, "wave-end": cmd_wave_end}
 
 
 def main(argv=None):
@@ -462,6 +528,9 @@ def main(argv=None):
             p.add_argument("--task-branch", required=True, help="flow-task/NN-MM")
             p.add_argument("--worktree", required=True, help="the task worktree path")
             p.add_argument("--host-branch", help="branch the host created the worktree on")
+        if name == "register":
+            p.add_argument("--worktree", required=True, help="the worktree the wave spawned")
+            p.add_argument("--branch", help="the branch the wave spawned, if not flow-task/*")
     args = parser.parse_args(argv)
     result = {"command": args.command}
     try:

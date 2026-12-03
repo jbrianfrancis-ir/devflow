@@ -30,3 +30,10 @@ Append-only, chronological (oldest first), uncapped. Never dropped, only moved. 
   zero review threads, nothing to fix; milestone 'Documentation Restructure' complete. Live check
   showed main still has no branch protection or rulesets, so the version-bump gate #36 shipped
   reports without enforcing — the gate merging deferred is still open | GATE
+- 2026-09-08 | /flow-ci | main protected (human decision, option 1): `validate` required,
+  PR required at 0 approvals (1 would deadlock a solo repo), admin bypass kept, strict=false.
+  #36's version-bump gate now blocks the merge path; an admin push still bypasses it | CONTINUE
+- 2026-09-08 | /flow-quick | quick 013 (v0.21.0): ARCHITECTURE gains `## CI gates` — which gates must
+  hold, that the version gate is PR-only, and that admins bypass — replacing the false "the standing
+  CI gate" claim; template stack examples → .NET 10 / C# 14 with the feed rule generalized to the
+  whole table. Smoke green; version gate verified locally against origin/main | CONTINUE
