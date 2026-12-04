@@ -365,7 +365,7 @@ def deploy_in_tasks_hits(body: str) -> list[str]:
     return hits
 
 
-LITE_MAX_BYTES = 4096
+LITE_MAX_BYTES = 16384
 # The plan-count guard's thresholds live here and nowhere else.
 GUARD_MAX_PLANS = 20
 GUARD_MAX_SMALL_PHASES = 4

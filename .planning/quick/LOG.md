@@ -15,3 +15,4 @@
 - 017 | 2026-12-02 | Orca worktree support: flow-orca.py detect/create, .worktreeinclude backstop, 4 skill routes; live-checked against Orca 2026-12-02 | bbd3de9..ea48918
 - 018 | 2026-12-03 | wave-end ignores foreign (Orca/human) worktrees+branches: `register` ledger + flow-task/* rule, old-state fallback, .planning-only HEAD move tolerated at wave-end only; STATE after wave-end | ea7585c..b77138e
 - 019 | 2026-12-01 | tune plan size/count and test volume (originally quick 017 on PR #98; renumbered after collision) | bcfd260..bb177a0
+- 020 | 2026-12-04 | reconcile lite cap with #98 after main merge: LITE_MAX_BYTES and plan-format.md R8 4096 -> 16384 (fixes PR #97 CI test_lite_plan_over_cap_is_r8) | (this commit)
