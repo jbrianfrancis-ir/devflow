@@ -2,6 +2,7 @@
 Format: `- [ ] YYYY-MM-DD | one line | why it matters`. Promote to a phase or /flow-quick when acted on. -->
 # Todos
 
+- [ ] 2026-12-04 | `config.json` `one_off` is now write-only: `/flow-new` sets it, and since quick 022 nothing reads it (its only reader was the removed project-wide plan guard) | Review r1 zoom-out lens. Kept because `tests/test_one_off_routing.py` asserts the write and the quick-022 pack forbids loosening non-guard tests. Decide: drop the write and its assertion, or say in flow-new that it only records the routing choice.
 - [ ] 2026-12-01 | Wording-class guards for test-policy paraphrases (PR review r1, quick 019) | Review r1 found three prose classes: regression pin called a thin unit, "protected category" restated with different sets, and inline test-policy paraphrases that omit Default 0. All sites were fixed in the PR. A tooling check would be a grep of prompt wording, and the tuning spec says the new test "guards the wiring, not wording", so no check was added. If one of these drifts back, add a regex to `tests/test_test_policy_wiring.py`.
 - [x] 2026-12-01 | Lint config-read ordering in the old project-wide plan guard (MOOT: quick 022 removed that guard) | Nothing left to fix.
 
