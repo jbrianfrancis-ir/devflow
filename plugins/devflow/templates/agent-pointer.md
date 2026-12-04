@@ -21,9 +21,9 @@ decision for the human, never an improvisation.
 **Git**: never commit to the base branch. Work lands on a `flow/<slug>` feature branch
 and integrates by pull request. Never run a production deploy or redeploy from an
 unmerged commit — that step belongs after the PR merges, never in `/flow-execute`.
-Never commit credential material or echo a secret value (transcripts, docs, PR bodies);
-refer to env vars by name. Reading or editing a local `.env*` file when the work needs it
-is fine (for names, read keys only: `cut -d= -f1 .env`) — the outgoing secret scan still runs.
+Never commit credential material or repeat a secret value in your replies, docs, commits
+or PR bodies; refer to env vars by name. Reading or editing a local `.env*` file when the
+work needs it is fine — the outgoing secret scan still runs.
 
 **Evidence over assertion**: a claim that something works needs a command that ran, a
 test that passed, or a code path traced. "Should work" is not a result. A repeated
