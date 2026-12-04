@@ -1,0 +1,2 @@
+bump: minor
+Plan warnings cleanup: the project-wide plan guard in `flow-plan-lint.py` (21+ plans, or 5+ phases on a lite/one-off job) is gone with its flags and its `/flow-plan` step-3 run - it counted executed plans too, so every medium project tripped it. `plan-format.md` drops its size-based split list; a phase splits only for a real wave, a checkpoint/discovery boundary, or a plan too big for one executor session. The lite tier's 16384-byte hard cap (lint R8) is unchanged.
