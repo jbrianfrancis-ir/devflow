@@ -13,7 +13,7 @@ Context rules (all flow skills): read `.planning/STATE.md` before acting when it
 
 **Pre-flight**: if `.planning/` exists → stop, point to `/flow-status`. If not a git repo (`git rev-parse --git-dir`) → offer `git init` (required for commits).
 
-**Git setup** (read `{devflow_root}/references/conventions.md`): resolve the base branch — `dev` if it exists (local or remote), else `main` (create `main` if the repo has no commits yet). Detect remotes: `origin` (your working remote); `upstream` if present (fork model). Create and switch to a feature branch off the base — `git checkout -b flow/<project-slug> <base>` (skip if already on a non-base feature branch). All code lives under `src/` off the repo root.
+**Git setup** (read `{devflow_root}/references/conventions.md`): resolve the base branch — `dev` if it exists (local or remote), else `main` (create `main` if the repo has no commits yet). Detect remotes: `origin` (your working remote); `upstream` if present (fork model). In an Orca primary checkout, cut it through Orca's worktree manager instead — `{devflow_root}/references/conventions.md` → Orca worktrees. Otherwise, create and switch to a feature branch off the base — `git checkout -b flow/<project-slug> <base>` (skip if already on a non-base feature branch). All code lives under `src/` off the repo root.
 
 1. **Detect existing code**: `git ls-files | head -50` + look for manifests (package.json, *.csproj, pyproject.toml, go.mod). If real code exists, spawn agent `flow-mapper` with: template path `{devflow_root}/templates/codebase-map.md`, output path `.planning/codebase/MAP.md`. Use its digest for questioning and roadmap.
 

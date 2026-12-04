@@ -1,0 +1,2 @@
+bump: patch
+`wave-end` now counts only worktrees/branches the wave registered (new `flow-land.py register`) or named `flow-task/*`, so Orca/human worktrees no longer block the close; older wave state falls back to `flow-task/*` naming; a `.planning/`-only commit made before the close no longer strands the wave (wave-end only; leak-check and land stay strict); flow-execute writes STATE only after wave-end exits 0.

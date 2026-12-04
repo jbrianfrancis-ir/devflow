@@ -1,6 +1,6 @@
 ---
 phase: quick
-plan: 017
+plan: 019
 wave: 1
 depends_on: []
 files_modified:
@@ -31,7 +31,7 @@ files_new:
   - tests/test_test_policy_wiring.py
   - changes/tune-plans-and-tests.md
 autonomous: true
-requirements: [QUICK-017]
+requirements: [QUICK-019]
 must_haves:
   truths:
     - "plan-format.md has no 4KB soft target and no split signals; default is one plan per phase, split only for a real wave, a checkpoint/discovery boundary, or a plan too big for one executor session; size is never a revision issue"

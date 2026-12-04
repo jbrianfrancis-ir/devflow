@@ -1,24 +1,24 @@
+<!-- .planning/quick/017-SUMMARY.md — cap 1.5KB. Frontmatter first: others read only frontmatter. -->
 ---
-plan: quick-017
+plan: 01
 status: complete
-agent: executor/claude/sonnet
-commits: [bcfd260, 33b5130, d7dd175, 9157824, b1667f5]
+agent: executor/claude/claude-sonnet-5
+commits: [9ed8613, feff958, e2a0b44]
 deviations: []
-human_checks: []
-deferred: []
+human_checks:
+  - "Orca sidebar following a Claude-approved EnterWorktree move is untested here; verify
+    once in a real Orca session (conventions.md already says so)."
+deferred: []   # the 2 test_flow_hooks errors (cause: XDG excludes file, not
+                # GIT_CONFIG_GLOBAL) were fixed in review round 1 — LEDGER.md row 7
 ---
-T1: dropped the 4KB target/split signals; one plan per phase default, checker flags
-over-split. T2: LITE_MAX_BYTES->16384, GUARD_MAX_PLANS->20, GUARD_MAX_SMALL_PHASES->4,
-guard line is INFO not WARN; both test modules green. T3: test-policy.md leads with
-Default 0 (no new test without a protects line); <falsify>, reviewer, triager and the
-fix-step skills narrowed to protected categories/real defects (file held at 76 lines).
-T4: test-policy.md wired into planner/checker/verifier prompts and agents; new
-tests/test_test_policy_wiring.py guards all 11 sites. T5: fragment added; full lint.yml
-green (594 tests, same 2 pre-existing .env-gitignore errors as the 593/2 baseline;
-budget prompt_lines 3454 < 3455; check-change-fragment and next-release.py OK). Each
-task's falsify mutation broke its verify, then was reverted and confirmed clean.
-
-Tier correction (review r1): T2 (lint CLI output and thresholds change) and T4 (adds a
-test file) are `Tier: behavior`, not small. The full suite ran in T5, so only the record
-was wrong, not the proof. r1 also restored the must-not-regress `<falsify>` trigger (an
-earlier phase's truth) and added two wiring rows, so the guard test now covers 13 sites.
+New `plugins/devflow/scripts/flow-orca.py` (stdlib) detects an Orca-managed primary
+checkout and cuts `flow/<slug>` through `orca worktree create` instead of
+`git checkout -b`, translating its UNC WSL path and copying `.worktreeinclude`
+matches as a backstop, by name only. 20 tests, all green; falsify (UNC
+translation disabled) correctly broke the UNC test, reverted clean.
+`conventions.md` gets one `## Orca worktrees` section; flow-new, flow-execute,
+flow-harden and flow-quick each point at it, flow-new's in-place
+`git checkout -b flow/<project-slug> <base>` kept verbatim. docs/parallel-work.md,
+README and `changes/orca-worktree.md` (bump: minor) round it out. Full smoke:
+validate-plugin, check-links, site/build --check, budget-count --check all green;
+unittest discover 613 tests, 2 pre-existing unrelated errors (fixed in review round 1, LEDGER.md row 7).

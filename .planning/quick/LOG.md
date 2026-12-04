@@ -12,4 +12,6 @@
 - 013 | 2026-09-08 | name both CI gates in ARCHITECTURE (version gate is PR-only); refresh template stack to .NET 10 / C# 14, v0.20.1 | 0e2369f
 - 014 | 2026-09-09 | False Green R1-R3: <falsify> negative control, execution-only test assertion, revision-round deletion diff; v0.22.0 | 687a27d..796b2df
 - 015 | 2026-09-09 | False Green R4-R9 + secret-scan guard fail-open (diff.mnemonicPrefix defeated it silently); flow-prober role, flow-split-plan.py, v0.23.0 | 4a5d4cc..6c1a957
-- 017 | 2026-12-01 | tune plan size/count (one plan per phase, lite cap 16KB, informational plan-count guard 20/4) and test volume (default no new test, falsify only on protected verifies, reviewer flags excess, test-policy wired + guard test) | bcfd260..bb177a0
+- 017 | 2026-12-02 | Orca worktree support: flow-orca.py detect/create, .worktreeinclude backstop, 4 skill routes; live-checked against Orca 2026-12-02 | bbd3de9..ea48918
+- 018 | 2026-12-03 | wave-end ignores foreign (Orca/human) worktrees+branches: `register` ledger + flow-task/* rule, old-state fallback, .planning-only HEAD move tolerated at wave-end only; STATE after wave-end | ea7585c..b77138e
+- 019 | 2026-12-01 | tune plan size/count and test volume (originally quick 017 on PR #98; renumbered after collision) | bcfd260..bb177a0
