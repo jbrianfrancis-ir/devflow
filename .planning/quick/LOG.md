@@ -16,3 +16,4 @@
 - 018 | 2026-12-03 | wave-end ignores foreign (Orca/human) worktrees+branches: `register` ledger + flow-task/* rule, old-state fallback, .planning-only HEAD move tolerated at wave-end only; STATE after wave-end | ea7585c..b77138e
 - 019 | 2026-12-01 | tune plan size/count and test volume (originally quick 017 on PR #98; renumbered after collision) | bcfd260..bb177a0
 - 020 | 2026-12-04 | reconcile lite cap with #98 after main merge: LITE_MAX_BYTES and plan-format.md R8 4096 -> 16384 (fixes PR #97 CI test_lite_plan_over_cap_is_r8) | (this commit)
+- 021 | 2026-12-04 | Hallie-talk follow-ups: CI-parity in /flow-audit pass 8 + /flow-ci GATE, VERIFIED evidence quotes 1–3 output lines, --drift X6 model-era pass, .env do-not-open prose dropped (secret scan kept); v0.66.0 (originally quick 020; renumbered after #97's 020) | 53c75f4..64e8e9c
