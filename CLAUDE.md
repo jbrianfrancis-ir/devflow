@@ -16,7 +16,7 @@ and integrates by pull request. Never run a production deploy or redeploy from a
 unmerged commit — that step belongs after the PR merges, never in `/flow-execute`.
 Never commit credential material or echo a secret value (transcripts, docs, PR bodies);
 refer to env vars by name. Reading or editing a local `.env*` file when the work needs it
-is fine — the outgoing secret scan still runs.
+is fine (for names, read keys only: `cut -d= -f1 .env`) — the outgoing secret scan still runs.
 
 **Evidence over assertion**: a claim that something works needs a command that ran, a
 test that passed, or a code path traced. "Should work" is not a result. A repeated

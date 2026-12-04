@@ -13,7 +13,7 @@ pass 8 CI-parity (default + `--drift`, `CI does not catch smoke`/`CI does not ca
 `templates/verification.md`, `references/verification.md` and `flow-verifier.md` all now
 require 1-3 key output lines on a VERIFIED proof, with the never-echo-a-secret rule
 restated at each spot. `--drift` adds report-only X6 (model-era instruction smells);
-frontmatter description and `site/public` updated to match. Twelve files plus the shared
+frontmatter description and `site/public` updated to match. Ten files plus the shared
 CLAUDE.md/AGENTS.md/agent-pointer.md block drop the "never open `.env*`" prose in favor of
 "reading/editing is fine, never commit or echo a value" — scanners (flow-docs-audit.py,
 flow-safety-audit.py, flow-audit D5/S3, secret-scan-guard.py) untouched.

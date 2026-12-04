@@ -56,7 +56,7 @@ If none applies, do not write it. If it already exists, delete it. The "protects
 ## Evidence is frozen in git; tests follow the code
 
 - Tests cover the code **as implemented now**. Being cited in a phase `VERIFICATION.md`, UAT plan or security report is **not** a reason to keep a test. The phase commit already freezes that evidence: the test, the code and the command output are recoverable at that SHA.
-- VERIFICATION/UAT/SECURITY evidence cites **the command that ran, its result, and the commit SHA**. It does not cite a list of test names that must survive. Never add name-by-name mapping tables between docs and tests.
+- VERIFICATION/UAT/SECURITY evidence cites **the command that ran, 1–3 key output lines, its result, and the commit SHA**. It does not cite a list of test names that must survive. Never add name-by-name mapping tables between docs and tests.
 - When a feature is **removed or replaced**, delete its tests **in the same change**. Optionally add **one line** per affected doc: `Tests cited here last existed at <sha>.` Nothing more.
 - When tests are deleted and a real gap is left (behaviour that matters is no longer exercised), replace them with **one** behaviour test through a real entry point. Do not re-grow the unit pile.
 
