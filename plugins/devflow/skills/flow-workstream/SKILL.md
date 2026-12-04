@@ -28,7 +28,7 @@ One workstream = one git worktree = one `flow/<slug>` branch = one PR. Run this 
    .planning/LEARNINGS.md merge=union
    ```
    `union` is a built-in git driver; no config needed. Everything else in `.planning/` reconciles per the conventions.md table.
-4. **Local setup**: list by NAME the untracked files the new worktree lacks that the app needs (`.env*`, certs, local settings — from ARCHITECTURE.md's Environment manifest and `.gitignore`). Offer to copy them across verbatim — never read, print, or diff their contents; declining leaves them as `user_setup` items. Then name the port offset and what must use it (Aspire dashboard, service ports, dev database name) so the two streams can run side by side.
+4. **Local setup**: list by NAME the untracked files the new worktree lacks that the app needs (`.env*`, certs, local settings — from ARCHITECTURE.md's Environment manifest and `.gitignore`). Offer to copy them across verbatim — never print or diff their contents; declining leaves them as `user_setup` items. Then name the port offset and what must use it (Aspire dashboard, service ports, dev database name) so the two streams can run side by side.
 5. **Report**: the worktree path, branch, port offset, and the exact next command — `cd <dir> && /flow-plan N` (or `/flow-status`). Prepend a `.planning/JOURNAL.md` line in the **main** checkout.
 
 ## drop `<slug>`

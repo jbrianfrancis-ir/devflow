@@ -67,7 +67,7 @@ anything needed outside this file is a checkpoint:decision, never an improvisati
 | {e.g. ConnectionStrings__appdb — Entra / managed-identity auth, no password} | {AppHost resource reference / azd parameter / .env.example (local) / CI secret} | {service} |
 
 **Fail fast — no fallback values.** Every setting/env var here is required unless marked `(optional, default: X)`. Code must not silently default a required value (`?? "..."`, `os.environ.get(k, default)`, `GetValueOrDefault`, empty-string coalescing) — validate at startup and fail immediately with an error naming the missing key (e.g. options validation / `ValidateOnStart`).
-<!-- Discovery never opens .env* files: names come from code accessors and .env.example.
+<!-- Discovery records names only, never values: from code accessors, .env.example and local .env* files.
 /flow-harden audits code references against this list; values live in azd/Key Vault, never the repo. -->
 
 ## Forbidden
