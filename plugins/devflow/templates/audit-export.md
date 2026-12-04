@@ -84,7 +84,7 @@ Notes, verbatim from the script: {small-sample notes, open-window note, merge/re
 - Never commit to the base branch; all work lands on a feature branch and integrates by pull request.
 - Human gates that agents may never self-answer: {list from autonomy.md}.
 - `ARCHITECTURE.md` pins major versions (exact versions live in the manifests) and carries a Forbidden list; deviations outside it stop as a decision checkpoint rather than an improvisation.
-- `.env*` and key files are never opened; environment variables are referenced by name only.
+- Secret values from `.env*` and key files are never committed or echoed; environment variables are referenced by name only.
 
 ## 8. Open at time of export
 {Gaps, unresolved human checks, abstained truths, open [NEEDS CLARIFICATION] markers — or "none".}

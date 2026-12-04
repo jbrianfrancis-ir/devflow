@@ -30,12 +30,13 @@ Babysitting CI is not a human decision, so this skill does it. What stays human:
    A finding that is blocking and architectural (Rule 4 in `flow-executor.md` terms) is a `GATE`, not a fix — the same escalation bar as execution.
 
 4. **Push**: secret-scan the outgoing diff per conventions.md before every push — a hit means no push, `GATE`, never echo the value. Then `git push origin <branch>` (plain push only; force-push is a human gate). Pushing restarts checks — that ends the pass: report `CONTINUE`.
+   **CI-parity** (once, after triage, only when every required check is green and this pass pushed nothing): run `/flow-audit` pass 8 (`{devflow_root}/skills/flow-audit/SKILL.md` → Passes → 8) for the PR head, with the PR's `<base>...HEAD` as the branch range. A `CI does not catch` line → `FLOW: GATE | CI does not catch: <X> | next: add the check to CI, or accept the gap`, and write the STATE `## Gate` block (`autonomy.md` → Gate record); a human's acceptance is a DECISIONS.md `ci-parity` entry naming the exact command, with `at:` naming this PR, which pass 8 then skips; an "add it to CI" answer is not an acceptance. `could-not-check` is reported in the pass summary, not a GATE. Never edit a workflow, and never disable a check to get green.
 
 5. **Close the pass**: update STATE.md (Position: PR #N status; Blockers: anything gated). Prepend a `.planning/JOURNAL.md` line (format `{devflow_root}/templates/journal.md`) only when the pass changed something — pushed a fix, answered threads, reached green. A pass that only observed pending checks writes nothing (the journal is a history of changes, not of polls). Print: check summary (passed/failed/pending), what you fixed, threads answered, what remains.
 
 **Loop etiquette** (`{devflow_root}/references/autonomy.md`): `/loop /flow-ci` is the intended driver.
 - checks pending, or fixes pushed and checks restarted → `FLOW: CONTINUE | PR #N: X/Y checks green, awaiting rerun | next: /flow-ci`
 - all required checks green, no unresolved bot threads, no human review outstanding → `FLOW: GATE | PR #N green — awaiting human review/merge | next: after merge, /flow-uat`
-- human reviewer comments, an unfixable check, a secret-scan hit, or a decision needed → `FLOW: GATE | <what's needed> | next: <command>`
+- human reviewer comments, an unfixable check, a secret-scan hit, a CI-parity gap, or a decision needed → `FLOW: GATE | <what's needed> | next: <command>`
 - PR merged already → `FLOW: CONTINUE | PR #N merged | next: /flow-uat`
 - `gh` unauthenticated or the PR vanished → `FLOW: BLOCKED`.
