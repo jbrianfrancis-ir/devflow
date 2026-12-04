@@ -45,6 +45,7 @@ anything needed outside this file is a checkpoint:decision, never an improvisati
      substitute a pile of new unit tests for it. -->
 - **Command**: {e.g. `dotnet test tests/Smoke` — or `./scripts/smoke.sh`}
 - **Pass looks like**: {e.g. exit 0; "8 passed"; health endpoint 200 and /orders renders a seeded order}
+- **CI**: the same command runs in CI on every pull request (`/flow-audit` pass 8 checks this).
 
 ## Frameworks & libraries
 | Library | Major | Use for |

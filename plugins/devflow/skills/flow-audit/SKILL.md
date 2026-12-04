@@ -7,7 +7,7 @@ description: Read-only consistency check across REQUIREMENTS, ROADMAP, plans, SU
 
 **Host setup**: resolve `devflow_root` and follow `{devflow_root}/references/hosts.md` before doing anything else.
 
-Context rules: read `.planning/STATE.md` first. Everything here is small and capped — read REQUIREMENTS.md, ROADMAP.md, ARCHITECTURE.md and STATE.md whole, and phase artifacts (`*-PLAN.md`, `*-SUMMARY.md`, `VERIFICATION.md`) **frontmatter only**. Never read source; this audits the documents against each other, not the code (`/flow-verify` proves code, `/flow-harden` audits production-readiness). `--docs`, `--drift` and `--safety` are the modes that read the tree.
+Context rules: read `.planning/STATE.md` first. Everything here is small and capped — read REQUIREMENTS.md, ROADMAP.md, ARCHITECTURE.md and STATE.md whole, and phase artifacts (`*-PLAN.md`, `*-SUMMARY.md`, `VERIFICATION.md`) **frontmatter only** (pass 8 also reads `.github/workflows/*` and executed plans' `<verify>` lines). Never read source; this audits the documents against each other, not the code (`/flow-verify` proves code, `/flow-harden` audits production-readiness). `--docs`, `--drift` and `--safety` are the modes that read the tree.
 
 **STRICTLY READ-ONLY.** Change nothing — not a status, not a typo, not a marker. DevFlow spreads project knowledge across artifacts on purpose, and an auditor that edits while it reads destroys the evidence of what disagreed with what. Findings end in a report and a recommended route; the human decides.
 
@@ -23,17 +23,18 @@ Run all of them; report nothing you cannot point at with a file and a line or ro
 5. **Ambiguity.** Requirements and success criteria whose acceptance rests on an unmeasurable adjective — fast, scalable, secure, robust, intuitive, seamless, modern — with no number, threshold, or observable check. Also unresolved placeholders (`TODO`, `TBD`, `???`, `{…}` left from a template).
 6. **Principle conflicts.** Anything in a plan or a requirement that contradicts ARCHITECTURE.md's `## Principles`, its pins, or its Forbidden list. Always the highest severity below — the project already made these decisions.
 7. **Inconsistency.** The same fact stated differently in two places: a requirement worded one way in REQUIREMENTS.md and another in a plan's `must_haves`, a phase goal that drifted between ROADMAP and its plans, one concept under two names, two requirements that contradict each other.
+8. **CI-parity.** Local verification can pass while CI never runs the same proof, and then a later PR merges without it. Read `.github/workflows/*` (and a script a workflow step runs, only to find a command), ARCHITECTURE.md `## Smoke`, and the `<verify>` commands of executed plans (a SUMMARY exists). `## Smoke` declares a command and no `pull_request` workflow runs it (or each of its `&&` parts) → `CI does not catch smoke: <command>`. Smoke undeclared → one note, `no end-to-end CI gate exists`; never invent a command. A `<verify>` command that Smoke does not cover and no workflow runs → `CI does not catch: <truth or command>`. Covered means the exact command, or a clearly equivalent one, in a workflow step or a script that step runs — never "CI probably covers this". No `.github/workflows/`, or a file you cannot read → `could-not-check`, never a clean pass. Report only: never write a workflow, and never ask for a new test or workflow file.
 
 ## Severity
 - **CRITICAL** — violates a principle, pin, or Forbidden item; a requirement with zero coverage; a marker still open on executed work. Resolve before executing further.
-- **HIGH** — conflicting or duplicated requirements, an unmeasurable acceptance criterion, an SC nothing will deliver, status drift that would mislead a cold session.
-- **MEDIUM** — terminology drift, an underspecified edge case, a plan tracing to nothing.
-- **LOW** — wording, minor redundancy. Report at most a handful; never pad.
+- **HIGH** — conflicting or duplicated requirements, an unmeasurable acceptance criterion, an SC nothing will deliver, status drift that would mislead a cold session, `CI does not catch smoke`.
+- **MEDIUM** — terminology drift, an underspecified edge case, a plan tracing to nothing, `CI does not catch` a `<verify>` proof.
+- **LOW** — wording, minor redundancy. Report at most a handful; never pad. The undeclared-smoke CI note is LOW.
 
 Cap the report at ~25 findings; if more, report the worst by severity and say how many were dropped rather than implying the list is complete.
 
 ## Report
-One table — `ID | severity | pass | where (file:line/row) | finding | fix` — worst first, then two or three lines of what to do next, routed to the right command: markers and conflicting requirements → `/flow-plan N` (or answer them in REQUIREMENTS.md); missing coverage → `/flow-phase` or a plan; status drift → `/flow-status` (it reconstructs Position from disk); code-level doubt → `/flow-verify N`. **Offer** to apply the mechanical fixes and wait for an explicit yes — never apply them in this run, and never fold a fix into the report as though it were done.
+One table — `ID | severity | pass | where (file:line/row) | finding | fix` — worst first, then two or three lines of what to do next, routed to the right command: markers and conflicting requirements → `/flow-plan N` (or answer them in REQUIREMENTS.md); missing coverage → `/flow-phase` or a plan; status drift → `/flow-status` (it reconstructs Position from disk); CI-parity → add the command to the PR workflow, or the human accepts the gap; code-level doubt → `/flow-verify N`. **Offer** to apply the mechanical fixes and wait for an explicit yes — never apply them in this run, and never fold a fix into the report as though it were done.
 
 Clean is a real result: say "no findings" plainly rather than manufacturing LOWs to look thorough.
 
@@ -63,6 +64,7 @@ Read STATE.md, ROADMAP.md, ARCHITECTURE.md, DECISIONS.md and the project section
 3. **X3 Unplanned work.** Non-merge commits in range that touch paths outside `.planning/` and carry no `DevFlow-Plan` trailer, with no matching `.planning/quick/` entry. Report the count and the top paths, not every commit: this is work no plan or requirement traces to.
 4. **X4 STATE vs git.** Every branch, SHA and PR that STATE Position or Session names: the branch exists (`git rev-parse --verify`), the SHA resolves, and the PR is in the state STATE claims (`gh pr view <n> --json state` when gh is authenticated; otherwise `could-not-check`). A STATE that says "PR open" for a merged PR misleads the next session.
 5. **X5 Decisions and instructions vs code.** Each concrete, checkable statement — an ARCHITECTURE.md manifest major or Forbidden item, a DECISIONS.md or STATE `## Decisions` entry that names a mechanism, a project rule in CLAUDE.md/AGENTS.md such as "all DB access goes through `src/data/`" — point at the file:line that makes it true or false. A statement you cannot settle that way is `could-not-check`, never "fine". Full manifest-against-ARCHITECTURE audits stay in `/flow-harden`; check only what a statement names.
+**CI-parity** — run pass 8 above as written; `pass` = `CI`.
 
 A git command that fails, or a ref that does not resolve, is `could-not-check` with the reason — never evidence of a clean result.
 
