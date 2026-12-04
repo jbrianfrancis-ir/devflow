@@ -1,6 +1,6 @@
-<!-- .planning/quick/020-hallie-talk-followups.md -->
+<!-- .planning/quick/021-hallie-talk-followups.md -->
 ---
-phase: quick-020
+phase: quick-021            # originally quick-020 (commit trailers say quick-020); renumbered after #97
 plan: 01
 wave: 1
 depends_on: []

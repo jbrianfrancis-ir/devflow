@@ -1,5 +1,5 @@
 ---
-plan: quick-020
+plan: quick-021            # originally quick-020 (commit trailers say quick-020); renumbered after #97
 status: complete
 agent: executor/claude/sonnet
 commits: [53c75f4, d8e0844, 9ca3224, 6666d47, 736855a]
@@ -24,5 +24,5 @@ Verify evidence (all exit 0): `rg "CI does not catch"` + `rg "runs in CI..."` +
 CLAUDE.md AGENTS.md` + `PointerBlockTest`/`RootPointerFilesTest` ("Ran 3 tests ... OK");
 full-suite run: `python3 -m unittest discover -s tests` → "Ran 642 tests in 68.967s / OK
 (skipped=2)"; `check-links.py` → "0 failures, 371 references checked";
-`check-change-fragment.py origin/main` → "0 failure(s)"; `next-release.py` → "0.64.0 ->
-0.65.0" (minor, matches the fragment's `bump: minor`).
+`check-change-fragment.py origin/main` → "0 failure(s)"; `next-release.py` → "0.65.0 ->
+0.66.0" after rebase onto a9450ad (minor, matches the fragment's `bump: minor`).
