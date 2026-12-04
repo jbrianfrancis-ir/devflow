@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Split one over-cap plan in a phase directory into two, renumbering the tail.
+"""Split one plan in a phase directory into two at a task boundary, renumbering the tail.
 
 Inserts the new plan immediately after the source plan: every existing plan numbered
 higher than the source shifts up by one (filename, `plan:` field, and every `NN-MM`
@@ -321,7 +321,7 @@ def git_mv(repo_dir: Path, src: Path, dst: Path) -> None:
 
 def is_tracked(repo_dir: Path, path: Path) -> bool:
     """`git mv` fails with 'not under version control' on an untracked file — and plans
-    are untracked at /flow-plan step 4, the split's only call site (they commit at step
+    are still untracked while /flow-plan is planning a phase (they commit at its step
     6) — so the mover must be chosen per file, not once for the whole phase dir."""
     result = subprocess.run(["git", "-C", str(repo_dir), "ls-files", "--error-unmatch", str(path)],
                              capture_output=True, text=True)

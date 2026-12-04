@@ -259,18 +259,18 @@ class R7ContextPathsExist(LintCase):
 
 
 class LiteTier(LintCase):
-    """R8: in the lite tier (.planning/config.json "tier": "lite") 4KB is a hard cap."""
+    """R8: in the lite tier (.planning/config.json "tier": "lite") 16KB is a hard cap."""
 
     def config(self, text):
         (self.repo / ".planning/config.json").write_text(text, encoding="utf-8")
 
     def big_plan(self):
-        return plan("01-01").replace("<action>do it</action>", "<action>" + "x" * 4200 + "</action>")
+        return plan("01-01").replace("<action>do it</action>", "<action>" + "x" * 16500 + "</action>")
 
     def test_lite_plan_over_cap_is_r8(self):
         self.config('{"tier": "lite"}')
         self.write("01-01-PLAN.md", self.big_plan())
-        self.assertFinding(self.run_lint(), "R8", "01-01", "4096-byte hard cap")
+        self.assertFinding(self.run_lint(), "R8", "01-01", "16384-byte hard cap")
 
     def test_full_tier_and_no_config_ignore_size(self):
         self.write("01-01-PLAN.md", self.big_plan())

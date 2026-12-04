@@ -39,8 +39,15 @@ def run_hook(script, payload, env=None):
     )
 
 
+# Fixture git calls never see the developer's git config or default excludes file
+# (~/.config/git/ignore often lists `.env`, which made `git add .env` fail here).
+GIT_ENV = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1",
+               XDG_CONFIG_HOME=os.path.join(os.devnull, "no-xdg"))
+
+
 def git(repo, *args):
-    result = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True)
+    result = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True,
+                            env=GIT_ENV)
     if result.returncode != 0:
         raise RuntimeError(f"git {' '.join(args)} failed: {result.stderr}")
     return result.stdout

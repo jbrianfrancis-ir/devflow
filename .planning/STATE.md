@@ -2,9 +2,9 @@
 # State
 
 ## Position
-Phase: none active | Status: complete — Documentation Restructure project done
-Last: 2026-11-12 — last shipped 0.54.0 on main
-Next: none queued — start new work with /flow-quick or a new project
+Phase: none active | Status: complete — quick 019 (tune plans and tests) done
+Last: PR #98 open; main includes quick 018 (PR #100)
+Next: /flow-ci 98; human owns the merge
 
 ## Gate
 none
@@ -23,10 +23,13 @@ Signature: rule8:phase04:plans4/4:verifverified
 - quick 016: prober's scratch guarantee is codex-only (no claude flag confines
   writes without removing Bash) — docs say so per peer. Forbidden-regex scan is
   diff-scoped; repo-wide history scanning belongs in CI, not a per-commit hook
+- quick 019: plan size/count is never a revision issue (one plan per phase
+  default, lite cap 16KB, plan-count guard informational); tests default to
+  none without a `protects:` line (test-policy.md Default 0)
 
 ## Blockers
 - none
 
 ## Session
-Stopped: no active phase — 0.55.0 architecture refresh open as PR #85 (feat/arch-refresh)
-Resume: /flow-ci 85, then /flow-status
+Stopped: quick 019 (originally 017) open as PR #98 https://github.com/jbrianfrancis-ir/devflow/pull/98
+Resume: /flow-ci 98; human owns the merge
