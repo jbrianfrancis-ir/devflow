@@ -19,8 +19,9 @@ binding. Work that needs something outside it, including a major-version change,
 decision for the human, never an improvisation.
 
 **Git**: never commit to the base branch. Work lands on a `flow/<slug>` feature branch
-and integrates by pull request. Never commit credential material — reference env vars by
-name and do not open `.env*` files.
+and integrates by pull request. Never run a production deploy or redeploy from an
+unmerged commit — that step belongs after the PR merges, never in `/flow-execute`.
+Never commit credential material — reference env vars by name and do not open `.env*` files.
 
 **Evidence over assertion**: a claim that something works needs a command that ran, a
 test that passed, or a code path traced. "Should work" is not a result. A repeated

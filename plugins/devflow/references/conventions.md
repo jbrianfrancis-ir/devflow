@@ -39,7 +39,7 @@ A script or test setup you write that deletes recursively, resets or drops a DB,
 - **Never commit to the base branch.** All code changes land on a feature branch cut from the base: `flow/<slug>` (project, phase, or task slug).
 - **Push to `origin`** (your working remote / fork) as work completes — origin always mirrors the feature branch.
 - **Integrate by pull request against `upstream`** (the canonical repo), targeting its base branch. If there is no separate `upstream` remote, open the PR within `origin`, base = the base branch, head = the feature branch.
-- **Deploy runs from merged base code**, not feature branches: `/flow-harden` may commit to the feature branch, but `/flow-uat` and `/flow-release` operate after the PR is merged to base.
+- **Deploy runs from merged base code**, not feature branches: `/flow-harden` may commit to the feature branch, but `/flow-uat` and `/flow-release` operate after the PR is merged to base. A plan's production deploy or redeploy is a `<post-merge>` step, never a `<task>` — `/flow-execute` runs `<tasks>` before the PR merges (plan-format.md, lint R11).
 - Opening a PR to `upstream` is outward-facing — always a human gate (see `autonomy.md`).
 
 ## Orca worktrees

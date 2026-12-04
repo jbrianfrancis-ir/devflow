@@ -34,3 +34,7 @@ Reference a prior plan's SUMMARY only if this plan genuinely uses its outputs.}
 </task>
 <!-- type="checkpoint:decision" or "checkpoint:human-action" for human gates -->
 </tasks>
+
+<!-- Production deploy/redeploy goes here, never in <tasks>. /flow-execute does not run this block. After the PR merges: /flow-uat then /flow-release, or the commands below. Omit the block when the plan has no production deploy. -->
+<post-merge>
+</post-merge>

@@ -26,6 +26,9 @@ there are zero findings; any finding exits 1. Rules (stable ids):
   R10 no <verify>/<falsify> names the repo's absolute path (this checkout or its main
      worktree, also spelled from ~ or $HOME). An executor runs in a worktree, so a verify
      that cd's to the main checkout passes against code the task never changed.
+  R11 no <tasks> block contains a production deploy or redeploy (azd/aspire deploy or up,
+     an invoked deploy.py/sh/ps1, deploy to prod/uat, redeploy, /flow-uat, /flow-release).
+     Those steps belong in <post-merge> after the PR merges; execute runs <tasks> first.
 
 Plan-count guard (an INFO line, never a finding; exit code unchanged): plans across every
 .planning/phases/* dir (+ --adding N about to be written in <phase-dir>) over
@@ -324,6 +327,44 @@ def absolute_path_hits(body: str, roots: list[str]) -> list[str]:
     return hits
 
 
+DEPLOY_IN_TASKS_RE = re.compile(
+    r"(?i)"
+    r"(?:"
+    r"\b(?:azd|aspire)\s+(?:deploy|up)\b"
+    r"|\bredeploy\b"
+    r"|\bdeploy\s+to\s+(?:prod(?:uction)?|uat)\b"
+    r"|/flow-(?:uat|release)\b"
+    r"|\b(?:python3?|bash|sh|pwsh|powershell(?:\.exe)?)\s+\S*deploy\.(?:py|sh|ps1)\b"
+    r"|(?:^|[\n;|&])[ \t]*(?:\./)?(?:\S*/)?deploy\.(?:py|sh|ps1)\b"
+    r"|\b(?:run|running|execute|executing|invoke|invoking)\s+\S*deploy\.(?:py|sh|ps1)\b"
+    r")"
+)
+
+
+def tasks_inner(body: str) -> str | None:
+    """Inner text of the one <tasks> block, or None when the body has no unique block."""
+    text = COMMENT_RE.sub("", body)
+    opens, closes = list(TASKS_OPEN_RE.finditer(text)), list(TASKS_CLOSE_RE.finditer(text))
+    if len(opens) != 1 or len(closes) != 1 or closes[0].start() < opens[0].end():
+        return None
+    return text[opens[0].end():closes[0].start()]
+
+
+def deploy_in_tasks_hits(body: str) -> list[str]:
+    """R11: one message per deploy/redeploy command inside <tasks>."""
+    inner = tasks_inner(body)
+    if inner is None:
+        return []
+    hits = []
+    for m in DEPLOY_IN_TASKS_RE.finditer(inner):
+        snippet = " ".join(m.group(0).split())
+        hits.append(
+            f"<tasks> contains {snippet!r} — production deploy/redeploy is a <post-merge> "
+            f"step after the PR merges, never an execute task; move it out of <tasks>"
+        )
+    return hits
+
+
 LITE_MAX_BYTES = 16384
 # The plan-count guard's thresholds live here and nowhere else.
 GUARD_MAX_PLANS = 20
@@ -410,11 +451,14 @@ def lint(phase_dir: Path, repo: Path, sp) -> dict:
         if not problems:
             valid[pid] = plans[pid]
 
-    # R9 — a body cut off mid-write; R10 — a verify that would leave the worktree.
+    # R9 — a body cut off mid-write; R10 — a verify that would leave the worktree;
+    # R11 — a production deploy inside <tasks>, which execute would run pre-merge.
     parsed = [pid for pid in pending if plans.get(pid)]
     for pid in parsed:
         for problem in truncation(plans[pid]["body"]):
             add("R9", pid, problem)
+        for hit in deploy_in_tasks_hits(plans[pid]["body"]):
+            add("R11", pid, hit)
     if parsed:
         roots = absolute_roots(repo)
         if roots is None:
