@@ -129,6 +129,11 @@ for name in sorted(EXPLICIT_ONLY | CHAINED_MUST_STAY_INVOCABLE):
         err(f"{rel}: /flow-next chains to this skill, so it must stay model-invocable "
             "(no disable-model-invocation)")
 MODELS = {"opus", "sonnet", "haiku", "inherit"}
+# Judgment roles run on the top tier, bounded roles a tier down (hosts.md → Model tiers).
+# Pinned here, not listed in prose, so a tier change is a reviewed diff to this table.
+MODEL_TIERS = {"opus": {"adjudicator", "consultant", "migrator", "plan-checker", "plan-reviewer",
+                        "planner", "reviewer", "triager", "verifier"},
+               "sonnet": {"executor", "mapper", "prober", "researcher"}}
 for path in agents:
     name = os.path.splitext(os.path.basename(path))[0]
     fm = frontmatter(path)
@@ -137,6 +142,13 @@ for path in agents:
         err(f"{rel}: invalid agent frontmatter")
     elif fm.get("model") not in MODELS:
         err(f"{rel}: model must be one of {'/'.join(sorted(MODELS))}, got {fm.get('model')!r}")
+    else:
+        role = name.removeprefix("flow-")
+        expected = next((tier for tier, roles in MODEL_TIERS.items() if role in roles), None)
+        if expected is None:
+            err(f"{rel}: role not in MODEL_TIERS")
+        elif fm.get("model") != expected:
+            err(f"{rel}: model must be {expected} (MODEL_TIERS)")
 
 # The bridge dispatches the same roles the agent files define; a rename on either
 # side silently breaks cross-provider dispatch, so pin them together. Parse the two

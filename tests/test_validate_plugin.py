@@ -94,6 +94,15 @@ class ExplicitOnlySkillsTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("skill descriptions total 6240 chars, max 6000", result.stdout)
 
+    def test_model_tier_change_fails(self):
+        path = self.tmp / "plugins/devflow/agents/flow-plan-checker.md"
+        text = path.read_text(encoding="utf-8")
+        self.assertIn("model: opus", text)
+        path.write_text(text.replace("model: opus", "model: sonnet", 1), encoding="utf-8")
+        result = self.run_validator()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("flow-plan-checker.md: model must be opus (MODEL_TIERS)", result.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()
