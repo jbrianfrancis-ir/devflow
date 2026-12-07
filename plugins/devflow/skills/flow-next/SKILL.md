@@ -7,7 +7,7 @@ description: Advance the project exactly one step (plan, execute, replan gaps, o
 
 **Host setup**: resolve `devflow_root` and follow `{devflow_root}/references/hosts.md` before doing anything else.
 
-Read `{devflow_root}/references/autonomy.md` first — it defines the status line, the human gates, and /loop etiquette. Then read `.planning/STATE.md`. No `tier` in `.planning/config.json` → set it first by `/flow-plan`'s pre-flight Tier rule (once; it tells the human).
+Read `{devflow_root}/references/autonomy.md` first — it defines the status line, the human gates, and /loop etiquette. Then read `.planning/STATE.md`. No `tier` in `.planning/config.json` → set it first per `/flow-plan` pre-flight.
 
 **One step per invocation.** Do the single next step below, then stop with the `FLOW:` status line. Never chain a second step — bounded turns keep /goal evaluation and /loop iterations predictable.
 

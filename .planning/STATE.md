@@ -3,7 +3,7 @@
 
 ## Position
 Phase: none active | Status: quick 024 (over-planning cuts) committed
-Last: quick 024 on flow/overplanning-cuts
+Last: quick 024
 Next: /flow-pr; human owns the merge
 
 ## Gate
