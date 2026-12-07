@@ -4,6 +4,7 @@ Runs the real validator as CI does (subprocess, exit code, printed errors) again
 copy of the parts of this repo it reads, so a mutation never touches the working tree.
 """
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -72,6 +73,26 @@ class ExplicitOnlySkillsTest(unittest.TestCase):
                 path.write_text(original, encoding="utf-8")
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn("remove `version`", result.stdout)
+
+    def test_over_length_description_fails(self):
+        path = self.skill("flow-quick")
+        text = path.read_text(encoding="utf-8")
+        text = re.sub(r"^description:.*$", "description: " + "x" * 301, text,
+                       count=1, flags=re.M)
+        path.write_text(text, encoding="utf-8")
+        result = self.run_validator()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("flow-quick/SKILL.md: description is 301 chars, max 300", result.stdout)
+
+    def test_description_total_over_budget_fails(self):
+        for path in (self.tmp / "plugins/devflow/skills").glob("*/SKILL.md"):
+            text = path.read_text(encoding="utf-8")
+            text = re.sub(r"^description:.*$", "description: " + "x" * 240, text,
+                          count=1, flags=re.M)
+            path.write_text(text, encoding="utf-8")
+        result = self.run_validator()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("skill descriptions total 6240 chars, max 6000", result.stdout)
 
 
 if __name__ == "__main__":

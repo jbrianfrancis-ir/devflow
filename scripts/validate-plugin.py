@@ -86,12 +86,24 @@ if len(skills) != 26:
     err(f"expected 26 skills, found {len(skills)}")
 if len(agents) != 13:
     err(f"expected 13 Claude role agents, found {len(agents)}")
+# Claude Code lists every skill's description (+ when_to_use) in one shared budget, 1% of the
+# context window by default, and drops the least-used descriptions when over it.
+DESC_MAX, DESC_TOTAL_MAX = 300, 6000
+desc_total = 0
 for path in skills:
     name = os.path.basename(os.path.dirname(path))
     fm = frontmatter(path)
     rel = os.path.relpath(path, ROOT)
     if not fm or fm.get("name") != name or not fm.get("description"):
         err(f"{rel}: invalid name/description frontmatter")
+        continue
+    n = len(fm.get("description", "")) + len(fm.get("when_to_use", ""))
+    desc_total += n
+    if n > DESC_MAX:
+        err(f"{rel}: description is {n} chars, max {DESC_MAX} — lead with the use case, "
+            "move flag detail into the body")
+if desc_total > DESC_TOTAL_MAX:
+    err(f"skill descriptions total {desc_total} chars, max {DESC_TOTAL_MAX}")
 
 # Outward or mutating skills that /flow-next never routes to are explicit-only: the host
 # refuses to let the model invoke them, so only a human typing the command runs them.
