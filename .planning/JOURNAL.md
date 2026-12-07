@@ -3,6 +3,7 @@ to .planning/history/JOURNAL-<YYYY>.md (append, chronological, uncapped) — nev
 The cap bounds what loads into context each run; it is not permission to forget.
 One line per completed state-changing skill run. Warm-start + audit trail; context repos (docs/blitzos.md) index these lines verbatim. -->
 # Journal
+- 2026-12-07 | /flow-quick | 024 over-planning cuts (six cuts, prompt text only); prompt_lines 3478->3474 | flow/overplanning-cuts
 - 2026-12-07 | /flow-pr | PR #103 opened: December review (quick 023), r1 6 lenses 2 blocking fixed, r2 5 lenses 0 blocking | https://github.com/jbrianfrancis-ir/devflow/pull/103
 - 2026-12-07 | /flow-quick | 023 December review: descriptions 7720->5873 chars + CI caps, MODEL_TIERS pin, scoped stale-docs rule; prompt_lines 3481->3478 | tune/dec-2026-review
 - 2026-12-03 | /flow-pr --adversarial | PR #100 opened: wave-end ignores foreign worktrees (quick 018), 1 codex round, 3 should-fix ruled (2 fixed, 1 no-action), 0 accepted as-is | https://github.com/jbrianfrancis-ir/devflow/pull/100
