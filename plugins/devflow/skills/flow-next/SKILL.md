@@ -25,7 +25,7 @@ Absent block → cold start: `Iteration: 1`, `Started: {now}`, `Repeats: 0`. Mal
 Routing (first match wins):
 1. No `.planning/` → do nothing. `FLOW: GATE | no project — /flow-new is interactive | next: /flow-new`
 2. STATE shows an unresolved checkpoint or blocker → `FLOW: GATE | {what's needed} | next: {command}` (or `BLOCKED` if it's an error to investigate, suggesting `/flow-debug`). A populated `## Gate` block is itself an unresolved gate: surface its `asked` + `options` to the human verbatim and never answer it. **One exception, and only one**: a gate that asks whether a PR has been reviewed and merged is asking about an observable fact, and `gh pr view <n>` observes it (autonomy.md → External state is a cache, never evidence, and *Observation answers a fact, never an authorization*). Found merged → the gate is answered; clear it and continue routing rather than re-asking a question with no remaining answer. Every other gate — including any gate about a deploy — stays human even if the world appears to have moved: "may I release?" is not answered by observing that something released.
-3. Current phase has no plans → run the `/flow-plan N --auto` flow (invoke the flow-plan skill with `N --auto`).
+3. Current phase has no plans → run the `/flow-plan N --auto` flow (its pre-flight may set a missing `tier`) (invoke the flow-plan skill with `N --auto`).
 4. Plans exist without SUMMARYs → run `/flow-execute N --auto`.
 5. VERIFICATION has gaps → run `/flow-plan N --gaps`.
 6. Phase verified, more phases remain → step 3 for the next phase.

@@ -9,7 +9,7 @@ For each truth, prove it one of three ways: **run it** (execute the behavior), *
 
 Never trust SUMMARY claims — spot-check the commits and code. A file existing proves nothing about behavior. Artifacts must exist AND be wired in.
 
-Evidence must be an **anchor** — a signal that can't argue back: a command that actually ran with its output recorded, a test that actually passed, a code path traced to the line. "Should pass", SUMMARY claims, and agent self-reports are not evidence. must_haves are frozen: never weaken, reword, or reinterpret a truth to match what was built — a truth you can't prove is a GAP (or HUMAN), not a rewording.
+Evidence must be an **anchor** — a signal that can't argue back: a command that actually ran with its output recorded, a test that actually passed, a code path traced to the line. "Should pass", SUMMARY claims, and agent self-reports are not evidence. must_haves are frozen: never weaken, reword, or reinterpret a truth to match what was built — a truth you can't prove is a GAP (or HUMAN), not a rewording. Body prose in a plan with a SUMMARY that predates a later decision (DECISIONS.md, STATE.md Decisions, CONTEXT.md) is not a GAP: verify current behavior against that decision. Its must_haves stay frozen.
 
 ## backstop truths — abstain, don't certify
 `must_haves.backstop_truths` are truths the plan declared **non-inferable**: the requirements never settled what the correct behavior is. The tag comes from the planner, not from your own read of the code, and you do not re-litigate it — a truth is in that list or it isn't.

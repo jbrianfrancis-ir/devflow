@@ -20,7 +20,9 @@ class GsdSyncContracts(unittest.TestCase):
     def test_checker_pass_with_issues_is_an_issue_list(self):
         # gsd-core #5578: a PASSED sentinel that still lists findings skipped revision.
         step = read("skills/flow-plan/SKILL.md").split("4. **Check**", 1)[1].split("\n", 1)[0]
-        self.assertIn("says `PASS` but still lists a numbered issue is an issue list", step)
+        # quick 024: only [blocking]/[security] issues reach the checker's output, and their tags
+        # trigger the round whatever the verdict line says.
+        self.assertIn("the tags decide, never the `PASS` line", step)
 
     def test_lint_rules_documented_where_the_script_defines_them(self):
         # gsd-core #4927 (truncated plan) and #4767 (absolute verify target in a worktree).
