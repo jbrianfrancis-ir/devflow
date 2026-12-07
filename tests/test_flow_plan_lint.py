@@ -284,6 +284,13 @@ class LiteTier(LintCase):
         result = self.run_lint()
         self.assertEqual(result.returncode, 0, result.stdout)
 
+    def test_lite_plan_over_advisory_12kb_target_passes(self):
+        # quick 024: the planner's 12 KB target is advice, never a lint gate; only R8's 16 KB cap stops.
+        self.config('{"tier": "lite"}')
+        self.write("01-01-PLAN.md", plan("01-01").replace("<action>do it</action>", "<action>" + "x" * 13000 + "</action>"))
+        result = self.run_lint()
+        self.assertEqual(result.returncode, 0, result.stdout)
+
     def test_unreadable_config_is_could_not_check(self):
         self.config("{not json")
         self.write("01-01-PLAN.md", plan("01-01"))
