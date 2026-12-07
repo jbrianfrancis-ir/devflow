@@ -2,8 +2,8 @@
 # State
 
 ## Position
-Phase: none active | Status: complete — quick 022 (plan warnings cleanup) done
-Last: quick 022 committed on flow/plan-warnings-cleanup
+Phase: none active | Status: complete — quick 023 (December review) done
+Last: quick 023 committed on tune/dec-2026-review
 Next: open PR; human owns the merge
 
 ## Gate
@@ -26,10 +26,12 @@ Signature: rule8:phase04:plans4/4:verifverified
   split (one plan per phase default; split only for plan-format.md's three
   reasons; lite cap 16KB via R8; project-wide plan guard removed in 022);
   tests default to none without a `protects:` line (test-policy.md Default 0)
+- quick 023: skill description budget (300/6000 chars) and agent model tiers
+  are enforced in validate-plugin.py, not hosts.md prose
 
 ## Blockers
 - none
 
 ## Session
-Stopped: quick 022 done on flow/plan-warnings-cleanup
+Stopped: quick 023 done on tune/dec-2026-review
 Resume: open PR, run CI, human owns the merge
