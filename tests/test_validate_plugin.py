@@ -1,6 +1,7 @@
 """Tests for the explicit-only rules, skill-description budget and model-tier pin in
 scripts/validate-plugin.py. protects: external contract (Claude Code drops skill descriptions
-over its listing budget; each agent's model tier is pinned in one table).
+over its listing budget; each agent's model tier is pinned in one table) and regression — an
+unquoted ': ' in the flow-audit/flow-security-audit descriptions failed strict YAML (Codex).
 
 Runs the real validator as CI does (subprocess, exit code, printed errors) against a temp
 copy of the parts of this repo it reads, so a mutation never touches the working tree.
@@ -84,7 +85,7 @@ class ExplicitOnlySkillsTest(unittest.TestCase):
                         encoding="utf-8")
         result = self.run_validator()
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("flow-quick/SKILL.md: frontmatter `description` has an unquoted ': '",
+        self.assertIn("flow-quick/SKILL.md: frontmatter `description` is not a plain YAML scalar",
                       result.stdout)
 
     def test_over_length_description_fails(self):

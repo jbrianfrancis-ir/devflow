@@ -32,14 +32,17 @@ def load_json(rel):
 
 
 def plain_scalar_errors(rel, fm):
-    """Values are read one line at a time, so each must be a one-line plain scalar that strict
-    YAML (Codex parses frontmatter that way) also accepts."""
+    """Values are read one line at a time, so each must be one line, and strict YAML (Codex
+    parses frontmatter that way) must read it back unchanged: an unquoted ': ', ':<tab>' or
+    trailing ':' and a leading indicator are rejected there, and ' #' cuts the value short.
+    Quoting is not offered: the length budget and site/build.py read values raw."""
     for key, value in fm.items():
         if value.startswith((">", "|")):
             err(f"{rel}: frontmatter `{key}` must be on one line (no `>`/`|` block)")
-        elif not value.startswith(("'", '"')) and (": " in value or " #" in value):
-            err(f"{rel}: frontmatter `{key}` has an unquoted ': ' or ' #' — strict YAML "
-                "rejects it; write ' - ' instead or quote the value")
+        elif (": " in value or ":\t" in value or value.endswith(":") or " #" in value
+              or value[:1] in "`[]{}#&*!%@,?'\"" or value.startswith(("- ", ": "))):
+            err(f"{rel}: frontmatter `{key}` is not a plain YAML scalar (no ': ', trailing ':', "
+                "' #', quotes or leading YAML indicator) — write it unquoted, ' - ' for a colon")
 
 
 def frontmatter(path):
