@@ -1,6 +1,6 @@
 ---
 name: flow-security-audit
-description: Optional pre-production security audit gate (Cloudflare harness patterns); opt-in only, never part of default /flow-* runs. Use when explicitly asked to security-audit, pen-test or run a full vulnerability review before UAT/prod. Modes: guidance (default) or full audit.
+description: Optional pre-production security audit gate (Cloudflare harness patterns); opt-in only, never part of default /flow-* runs. Use when explicitly asked to security-audit, pen-test or run a full vulnerability review before UAT/prod. Modes - guidance (default) or full audit.
 disable-model-invocation: true
 ---
 

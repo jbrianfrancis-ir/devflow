@@ -1,4 +1,6 @@
-"""Tests for the explicit-only rules in scripts/validate-plugin.py.
+"""Tests for the explicit-only rules, skill-description budget and model-tier pin in
+scripts/validate-plugin.py. protects: external contract (Claude Code drops skill descriptions
+over its listing budget; each agent's model tier is pinned in one table).
 
 Runs the real validator as CI does (subprocess, exit code, printed errors) against a temp
 copy of the parts of this repo it reads, so a mutation never touches the working tree.
@@ -73,6 +75,17 @@ class ExplicitOnlySkillsTest(unittest.TestCase):
                 path.write_text(original, encoding="utf-8")
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn("remove `version`", result.stdout)
+
+    def test_unquoted_colon_in_frontmatter_fails(self):
+        # Codex parses frontmatter as strict YAML: an unquoted ": " drops the skill there.
+        path = self.skill("flow-quick")
+        text = path.read_text(encoding="utf-8")
+        path.write_text(text.replace("Args - task description", "Args: task description", 1),
+                        encoding="utf-8")
+        result = self.run_validator()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("flow-quick/SKILL.md: frontmatter `description` has an unquoted ': '",
+                      result.stdout)
 
     def test_over_length_description_fails(self):
         path = self.skill("flow-quick")

@@ -1,6 +1,6 @@
 ---
 name: flow-audit
-description: Read-only consistency check of REQUIREMENTS, ROADMAP, plans, SUMMARYs, VERIFICATION and STATE: coverage, drift, unmeasurable criteria, open clarifications. Use before executing a phase, before /flow-harden, or when planning docs feel out of sync. Modes - --docs, --drift, --safety, --export.
+description: Read-only consistency check of REQUIREMENTS, ROADMAP, plans, SUMMARYs, VERIFICATION and STATE - coverage, drift, unmeasurable criteria, open clarifications. Use before executing a phase, before /flow-harden, or when planning docs feel out of sync. Modes - --docs, --drift, --safety, --export.
 ---
 
 # flow-audit

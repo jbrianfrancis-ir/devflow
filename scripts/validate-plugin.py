@@ -31,6 +31,17 @@ def load_json(rel):
         return None
 
 
+def plain_scalar_errors(rel, fm):
+    """Values are read one line at a time, so each must be a one-line plain scalar that strict
+    YAML (Codex parses frontmatter that way) also accepts."""
+    for key, value in fm.items():
+        if value.startswith((">", "|")):
+            err(f"{rel}: frontmatter `{key}` must be on one line (no `>`/`|` block)")
+        elif not value.startswith(("'", '"')) and (": " in value or " #" in value):
+            err(f"{rel}: frontmatter `{key}` has an unquoted ': ' or ' #' — strict YAML "
+                "rejects it; write ' - ' instead or quote the value")
+
+
 def frontmatter(path):
     with open(path, encoding="utf-8") as stream:
         text = stream.read()
@@ -87,7 +98,8 @@ if len(skills) != 26:
 if len(agents) != 13:
     err(f"expected 13 Claude role agents, found {len(agents)}")
 # Claude Code lists every skill's description (+ when_to_use) in one shared budget, 1% of the
-# context window by default, and drops the least-used descriptions when over it.
+# context window by default (~8,000 chars at 200K), and drops the least-used descriptions when
+# over it. 6,000 leaves room for the user's other skills.
 DESC_MAX, DESC_TOTAL_MAX = 300, 6000
 desc_total = 0
 for path in skills:
@@ -97,6 +109,7 @@ for path in skills:
     if not fm or fm.get("name") != name or not fm.get("description"):
         err(f"{rel}: invalid name/description frontmatter")
         continue
+    plain_scalar_errors(rel, fm)
     n = len(fm.get("description", "")) + len(fm.get("when_to_use", ""))
     desc_total += n
     if n > DESC_MAX:
@@ -140,7 +153,9 @@ for path in agents:
     rel = os.path.relpath(path, ROOT)
     if not fm or fm.get("name") != name or not fm.get("description") or not fm.get("tools"):
         err(f"{rel}: invalid agent frontmatter")
-    elif fm.get("model") not in MODELS:
+        continue
+    plain_scalar_errors(rel, fm)
+    if fm.get("model") not in MODELS:
         err(f"{rel}: model must be one of {'/'.join(sorted(MODELS))}, got {fm.get('model')!r}")
     else:
         role = name.removeprefix("flow-")
