@@ -2,9 +2,9 @@
 # State
 
 ## Position
-Phase: none active | Status: complete — quick 023 (December review) done
-Last: quick 023 committed on tune/dec-2026-review
-Next: open PR; human owns the merge
+Phase: none active | Status: PR #103 open — quick 023 (December review)
+Last: PR https://github.com/jbrianfrancis-ir/devflow/pull/103
+Next: /flow-ci; human owns the merge
 
 ## Gate
 none
@@ -33,5 +33,5 @@ Signature: rule8:phase04:plans4/4:verifverified
 - none
 
 ## Session
-Stopped: quick 023 done on tune/dec-2026-review
-Resume: open PR, run CI, human owns the merge
+Stopped: PR #103 opened
+Resume: /flow-ci; human owns the merge
