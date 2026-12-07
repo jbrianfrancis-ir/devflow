@@ -1,0 +1,2 @@
+bump: minor
+December review: skill descriptions trimmed to fit Claude Code's skill-listing budget (1% of context by default) - each at most 300 chars, 6,000 total, enforced by `validate-plugin.py` in CI (flag detail stays in each skill body); executors and the CLAUDE.md/AGENTS.md pointer now follow the code where a doc misdescribes it and list each mismatch; agent model tiers are pinned by the validator instead of a hosts.md list (which had omitted `flow-prober`); the reviewer brief drops a Range section that repeated its prompt.
