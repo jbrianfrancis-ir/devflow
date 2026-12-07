@@ -37,3 +37,7 @@ Append-only, chronological (oldest first), uncapped. Never dropped, only moved. 
   hold, that the version gate is PR-only, and that admins bypass — replacing the false "the standing
   CI gate" claim; template stack examples → .NET 10 / C# 14 with the feed rule generalized to the
   whole table. Smoke green; version gate verified locally against origin/main | CONTINUE
+- 2026-09-08 | /flow-pr | PR #37 opened (github.com/jbrianfrancis-ir/devflow/pull/37) — quick 013,
+  v0.21.0; 2 rounds x 3 lenses, 1 blocking fixed (ARCHITECTURE claimed 'direct pushes are closed
+  off' while enforce_admins is false — caught by 2 lenses), round 2 clean | CONTINUE
+- 2026-09-10 | /flow-pr | PR #38 opened: False Green R1-R9 + secret-scan fail-open, v0.23.0, 3 review rounds / 14 blocking closed | https://github.com/jbrianfrancis-ir/devflow/pull/38

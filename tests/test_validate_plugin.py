@@ -1,9 +1,13 @@
-"""Tests for the explicit-only rules in scripts/validate-plugin.py.
+"""Tests for the explicit-only rules, skill-description budget and model-tier pin in
+scripts/validate-plugin.py. protects: external contract (Claude Code drops skill descriptions
+over its listing budget; each agent's model tier is pinned in one table) and regression — an
+unquoted ': ' in the flow-audit/flow-security-audit descriptions failed strict YAML (Codex).
 
 Runs the real validator as CI does (subprocess, exit code, printed errors) against a temp
 copy of the parts of this repo it reads, so a mutation never touches the working tree.
 """
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -72,6 +76,46 @@ class ExplicitOnlySkillsTest(unittest.TestCase):
                 path.write_text(original, encoding="utf-8")
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn("remove `version`", result.stdout)
+
+    def test_unquoted_colon_in_frontmatter_fails(self):
+        # Codex parses frontmatter as strict YAML: an unquoted ": " drops the skill there.
+        path = self.skill("flow-quick")
+        text = path.read_text(encoding="utf-8")
+        path.write_text(text.replace("Args - task description", "Args: task description", 1),
+                        encoding="utf-8")
+        result = self.run_validator()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("flow-quick/SKILL.md: frontmatter `description` is not a plain YAML scalar",
+                      result.stdout)
+
+    def test_over_length_description_fails(self):
+        path = self.skill("flow-quick")
+        text = path.read_text(encoding="utf-8")
+        text = re.sub(r"^description:.*$", "description: " + "x" * 301, text,
+                       count=1, flags=re.M)
+        path.write_text(text, encoding="utf-8")
+        result = self.run_validator()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("flow-quick/SKILL.md: description is 301 chars, max 300", result.stdout)
+
+    def test_description_total_over_budget_fails(self):
+        for path in (self.tmp / "plugins/devflow/skills").glob("*/SKILL.md"):
+            text = path.read_text(encoding="utf-8")
+            text = re.sub(r"^description:.*$", "description: " + "x" * 240, text,
+                          count=1, flags=re.M)
+            path.write_text(text, encoding="utf-8")
+        result = self.run_validator()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("skill descriptions total 6240 chars, max 6000", result.stdout)
+
+    def test_model_tier_change_fails(self):
+        path = self.tmp / "plugins/devflow/agents/flow-plan-checker.md"
+        text = path.read_text(encoding="utf-8")
+        self.assertIn("model: opus", text)
+        path.write_text(text.replace("model: opus", "model: sonnet", 1), encoding="utf-8")
+        result = self.run_validator()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("flow-plan-checker.md: model must be opus (MODEL_TIERS)", result.stdout)
 
 
 if __name__ == "__main__":

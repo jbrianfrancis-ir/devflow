@@ -21,6 +21,8 @@ work needs it is fine — the outgoing secret scan still runs.
 **Evidence over assertion**: a claim that something works needs a command that ran, a
 test that passed, or a code path traced. "Should work" is not a result. A repeated
 mistake gets a deterministic lint/check whose error explains the fix, not a prose rule.
+Where a doc's description of existing code is wrong, follow the code and list each mismatch
+in your final reply; rules (directives, ARCHITECTURE.md, DESIGN.md) still bind.
 
 `/flow-security-audit` is an opt-in pre-production gate — off by default, never run by
 `/flow-next`; invoke it before `/flow-uat` or `/flow-release` only when a human asks.

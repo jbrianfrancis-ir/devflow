@@ -1,6 +1,6 @@
 ---
 name: flow-execute
-description: Execute all plans of a phase in dependency waves via parallel executor subagents, then verify. Args - phase number, optional --auto (skip confirmations). Use after /flow-plan. Supports --provider native|claude|codex.
+description: Execute all plans of a phase in dependency waves via parallel executor subagents, then verify. Args - phase number, optional --auto (skip confirmations). Use after /flow-plan.
 ---
 
 # flow-execute

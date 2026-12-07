@@ -1,6 +1,6 @@
 ---
 name: telemetry-readiness
-description: Check that every deployed service in an Aspire/ACA project emits traces, metrics and logs to a workspace-based Application Insights, and that the Azure sinks exist and are wired to it. Read-only — reports, never fixes. Use at scaffold (advisory), when a service is added, before a PR, and before and after a deploy. Works in DevFlow, GSD and plain repos. Args - --scope code|platform|all, --env <name>, --services <list>.
+description: Read-only check that every deployed service in an Aspire/ACA project sends traces, metrics and logs to a workspace-based Application Insights with the Azure sinks wired. Use at scaffold, when a service is added, before a PR, and around a deploy. Args - --scope, --env, --services.
 ---
 
 # telemetry-readiness

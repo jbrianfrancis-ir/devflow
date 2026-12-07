@@ -31,6 +31,20 @@ def load_json(rel):
         return None
 
 
+def plain_scalar_errors(rel, fm):
+    """Values are read one line at a time, so each must be one line, and strict YAML (Codex
+    parses frontmatter that way) must read it back unchanged: an unquoted ': ', ':<tab>' or
+    trailing ':' and a leading indicator are rejected there, and ' #' cuts the value short.
+    Quoting is not offered: the length budget and site/build.py read values raw."""
+    for key, value in fm.items():
+        if value.startswith((">", "|")):
+            err(f"{rel}: frontmatter `{key}` must be on one line (no `>`/`|` block)")
+        elif (": " in value or ":\t" in value or value.endswith(":") or " #" in value
+              or value[:1] in "`[]{}#&*!%@,?'\"" or value.startswith(("- ", ": "))):
+            err(f"{rel}: frontmatter `{key}` is not a plain YAML scalar (no ': ', trailing ':', "
+                "' #', quotes or leading YAML indicator) — write it unquoted, ' - ' for a colon")
+
+
 def frontmatter(path):
     with open(path, encoding="utf-8") as stream:
         text = stream.read()
@@ -86,12 +100,26 @@ if len(skills) != 26:
     err(f"expected 26 skills, found {len(skills)}")
 if len(agents) != 13:
     err(f"expected 13 Claude role agents, found {len(agents)}")
+# Claude Code lists every skill's description (+ when_to_use) in one shared budget, 1% of the
+# context window by default (~8,000 chars at 200K), and drops the least-used descriptions when
+# over it. 6,000 leaves room for the user's other skills.
+DESC_MAX, DESC_TOTAL_MAX = 300, 6000
+desc_total = 0
 for path in skills:
     name = os.path.basename(os.path.dirname(path))
     fm = frontmatter(path)
     rel = os.path.relpath(path, ROOT)
     if not fm or fm.get("name") != name or not fm.get("description"):
         err(f"{rel}: invalid name/description frontmatter")
+        continue
+    plain_scalar_errors(rel, fm)
+    n = len(fm.get("description", "")) + len(fm.get("when_to_use", ""))
+    desc_total += n
+    if n > DESC_MAX:
+        err(f"{rel}: description is {n} chars, max {DESC_MAX} — lead with the use case, "
+            "move flag detail into the body")
+if desc_total > DESC_TOTAL_MAX:
+    err(f"skill descriptions total {desc_total} chars, max {DESC_TOTAL_MAX}")
 
 # Outward or mutating skills that /flow-next never routes to are explicit-only: the host
 # refuses to let the model invoke them, so only a human typing the command runs them.
@@ -117,14 +145,28 @@ for name in sorted(EXPLICIT_ONLY | CHAINED_MUST_STAY_INVOCABLE):
         err(f"{rel}: /flow-next chains to this skill, so it must stay model-invocable "
             "(no disable-model-invocation)")
 MODELS = {"opus", "sonnet", "haiku", "inherit"}
+# Judgment roles run on the top tier, bounded roles a tier down (hosts.md → Model tiers).
+# Pinned here, not listed in prose, so a tier change is a reviewed diff to this table.
+MODEL_TIERS = {"opus": {"adjudicator", "consultant", "migrator", "plan-checker", "plan-reviewer",
+                        "planner", "reviewer", "triager", "verifier"},
+               "sonnet": {"executor", "mapper", "prober", "researcher"}}
 for path in agents:
     name = os.path.splitext(os.path.basename(path))[0]
     fm = frontmatter(path)
     rel = os.path.relpath(path, ROOT)
     if not fm or fm.get("name") != name or not fm.get("description") or not fm.get("tools"):
         err(f"{rel}: invalid agent frontmatter")
-    elif fm.get("model") not in MODELS:
+        continue
+    plain_scalar_errors(rel, fm)
+    if fm.get("model") not in MODELS:
         err(f"{rel}: model must be one of {'/'.join(sorted(MODELS))}, got {fm.get('model')!r}")
+    else:
+        role = name.removeprefix("flow-")
+        expected = next((tier for tier, roles in MODEL_TIERS.items() if role in roles), None)
+        if expected is None:
+            err(f"{rel}: role not in MODEL_TIERS")
+        elif fm.get("model") != expected:
+            err(f"{rel}: model must be {expected} (MODEL_TIERS)")
 
 # The bridge dispatches the same roles the agent files define; a rename on either
 # side silently breaks cross-provider dispatch, so pin them together. Parse the two

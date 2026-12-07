@@ -1,6 +1,6 @@
 ---
 name: flow-pr
-description: Push the current feature branch to origin and open a pull request against upstream (or the base branch) from verified work. Use when a phase or body of work is ready to integrate. Args - optional --adversarial (review through the peer provider, then adjudicate findings into a durable ledger). Supports --provider native|claude|codex.
+description: Push the current feature branch to origin and open a pull request from verified work. Use when a phase or body of work is ready to integrate. Args - optional --adversarial (peer-provider review, adjudicated into a ledger).
 ---
 
 # flow-pr

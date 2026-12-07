@@ -1,6 +1,6 @@
 ---
 name: flow-plan
-description: Plan one roadmap phase - discuss decisions, optional research, write plans, check them. Args - phase number, plus optional --auto (no questions), --gaps (replan from verification gaps), --research, --panel (parallel scope/feasibility/coherence review of the plans), --review (publish the plan graph as a review page). Use before executing a phase. Supports --provider native|claude|codex.
+description: Plan one roadmap phase - discuss decisions, optional research, write plans, check them. Args - phase number, plus optional --auto, --gaps, --research, --panel, --review. Use before executing a phase.
 ---
 
 # flow-plan

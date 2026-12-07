@@ -103,12 +103,10 @@ nothing.
 
 ## Model tiers
 
-Each `flow-*` agent declares its own `model:`. Judgment roles — planner,
-plan-checker, plan-reviewer, verifier, reviewer, triager, adjudicator, consultant, migrator — run on the top tier;
-bounded roles — mapper, researcher, executor — run a tier down. The executor is
-deliberately in the cheap group: a plan is a complete, unambiguous executor
-prompt by design (`plan-format.md`), and that is what makes it safe. It is also
-the highest-volume role, so it dominates cost.
+Each `flow-*` agent's `model:` frontmatter is its tier: judgment roles on the top tier,
+bounded roles a tier down. The executor is deliberately in the cheap group: a plan is a
+complete, unambiguous executor prompt by design (`plan-format.md`), and it is the
+highest-volume role, so it dominates cost.
 
 A project overrides any of them with `agents.models.<role>` in
 `.planning/config.json`, using the same values the frontmatter accepts
