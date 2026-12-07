@@ -2,9 +2,9 @@
 # State
 
 ## Position
-Phase: none active | Status: quick 024 (over-planning cuts) committed
-Last: quick 024
-Next: /flow-pr; human owns the merge
+Phase: none active | Status: PR #104 open — quick 024
+Last: PR https://github.com/jbrianfrancis-ir/devflow/pull/104
+Next: /flow-ci; human owns the merge
 
 ## Gate
 none
@@ -14,14 +14,13 @@ Iteration: 2 | Started: 2026-08-27T18:54Z | Repeats: 0
 Signature: rule8:phase04:plans4/4:verifverified
 
 ## Decisions
-- init: no deployable surface (D-06); link checker stdlib-only (D-04)
+- init: no deploy surface (D-06); link checker stdlib-only (D-04)
 - 2026-09-08: main protected (validate+PR required, admin bypass kept)
 - quick 014: falsify negative controls bind plan-format.md; external state is
   a cache, not evidence (quick 011)
 - quick 015: flow-prober is a WRITE role (scratch-rooted)
-- quick 016: prober's scratch guarantee is codex-only (no claude flag confines
-  writes without removing Bash) — docs say so per peer. Forbidden-regex scan is
-  diff-scoped; repo-wide history scanning belongs in CI, not a per-commit hook
+- quick 016: prober scratch guarantee is codex-only (docs say so per peer);
+  Forbidden-regex scan is diff-scoped; repo-wide scans belong in CI
 - quick 019/022/024: plan size/count is never a revision issue or split
   reason (12KB planner target is advisory only; lite cap 16KB via R8);
   tests default to none without a `protects:` line (test-policy.md Default 0)
@@ -34,5 +33,5 @@ Signature: rule8:phase04:plans4/4:verifverified
 - none
 
 ## Session
-Stopped: quick 024 committed
-Resume: /flow-pr
+Stopped: PR #104 opened
+Resume: /flow-ci; human owns the merge
