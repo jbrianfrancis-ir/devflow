@@ -1,6 +1,6 @@
 ---
 name: flow-harden
-description: Production-hardening pass - audit the codebase against the Aspire production checklist, fix findings via a hardening plan. Use after all roadmap phases are verified, before /flow-uat. Supports --provider native|claude|codex.
+description: Production-hardening pass - audit the codebase against the Aspire production checklist, fix findings via a hardening plan. Use after all roadmap phases are verified, before /flow-uat.
 ---
 
 # flow-harden

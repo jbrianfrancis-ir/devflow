@@ -1,6 +1,6 @@
 ---
 name: flow-quick
-description: Do a small ad-hoc task with Flow guarantees (atomic commits, deviation rules, logged) without phase ceremony. Args - task description. Use for fixes and small features outside the roadmap. Supports --provider native|claude|codex.
+description: Do a small ad-hoc task with Flow guarantees (atomic commits, deviation rules, logged) without phase ceremony. Args - task description. Use for fixes and small features outside the roadmap.
 ---
 
 # flow-quick

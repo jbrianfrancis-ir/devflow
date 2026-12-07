@@ -1,6 +1,6 @@
 ---
 name: flow-new
-description: Initialize a Flow project (greenfield or existing repo) — creates .planning/ with requirements, roadmap, and state. Use when starting Flow work in a repo that has no .planning/ directory. Supports --provider native|claude|codex and --tier full|lite.
+description: Initialize a Flow project (greenfield or existing repo) — creates .planning/ with requirements, roadmap, and state. Use when starting Flow work in a repo that has no .planning/ directory. Args - optional --tier full|lite.
 ---
 
 # flow-new

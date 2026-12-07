@@ -1,6 +1,6 @@
 ---
 name: flow-prod-readiness
-description: Read-only production-readiness review of one deployed app's platform posture - edge geo-filter, WAF with OWASP rules plus a false-positive check, identity on every request, private database, secrets out of code, audit logging, tested restore, minimum capacity and graceful shutdown, monitoring others can read. Each item gets pass, gap or unknown and an owner. Run once per app before go-live and again after a major infrastructure change; never per PR. Explicit-only. Args - --app <name>, --url <base url>, --env <name>, --out <path>.
+description: Read-only production-readiness review of one deployed app's platform posture (edge, WAF, identity, private database, audit logging, restore, capacity, monitoring); each item pass, gap or unknown with an owner. Run per app before go-live, never per PR. Args - --app, --url, --env, --out.
 disable-model-invocation: true
 ---
 

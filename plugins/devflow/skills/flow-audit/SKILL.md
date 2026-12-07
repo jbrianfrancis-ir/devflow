@@ -1,6 +1,6 @@
 ---
 name: flow-audit
-description: Read-only consistency check across REQUIREMENTS, ROADMAP, plans, SUMMARYs, VERIFICATION and STATE - coverage both ways, drift, unmeasurable criteria, open clarifications, principle conflicts, CI-parity. Use before executing a phase, before /flow-harden, or when planning docs feel out of sync. Modes - --docs (README/docs claims vs the tree, before a docs-only PR), --drift (plan, STATE, decisions and CLAUDE.md vs code and git history, plus CI-parity and a model-era instruction pass), --safety (test-DB, recursive-delete, prose-only-rule, CI-agent and hazard-warning guards), --export (agent-activity evidence pack for a compliance review).
+description: Read-only consistency check of REQUIREMENTS, ROADMAP, plans, SUMMARYs, VERIFICATION and STATE: coverage, drift, unmeasurable criteria, open clarifications. Use before executing a phase, before /flow-harden, or when planning docs feel out of sync. Modes - --docs, --drift, --safety, --export.
 ---
 
 # flow-audit

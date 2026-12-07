@@ -1,6 +1,6 @@
 ---
 name: flow-map
-description: Build or refresh codebase memory (MAP.md), distill docs (--docs path), or consolidate learnings (--refresh). Use on existing codebases before planning, or when the map is stale. Supports --provider native|claude|codex.
+description: Build or refresh codebase memory (MAP.md), distill docs (--docs path), or consolidate learnings (--refresh). Use on existing codebases before planning, or when the map is stale.
 ---
 
 # flow-map

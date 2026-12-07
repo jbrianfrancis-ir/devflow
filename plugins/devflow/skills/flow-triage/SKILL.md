@@ -1,6 +1,6 @@
 ---
 name: flow-triage
-description: Pre-screen open, externally-authored pull requests against ARCHITECTURE.md/REQUIREMENTS.md/conventions.md and produce a merge-readiness summary — flags only the promising ones for human review. Args - optional PR number(s) to screen specific PRs, --all (include every open PR and every verdict tier, not just flagged ones), --export (persist the report under .planning/triage/). Supports --provider native|claude|codex. Prototype: drafts responses, never posts, closes, or merges anything.
+description: Pre-screen open, externally-authored pull requests against ARCHITECTURE.md, REQUIREMENTS.md and conventions.md and flag the promising ones for human review. Args - optional PR number(s), --all, --export. Drafts responses only; never posts, closes or merges.
 ---
 
 # flow-triage

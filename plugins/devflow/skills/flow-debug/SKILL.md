@@ -1,6 +1,6 @@
 ---
 name: flow-debug
-description: Systematic debugging with persistent hypothesis state that survives sessions. Args - symptom description, --incident <pasted alert, ServiceMonitor output, or App Insights/incident link>, or no args to resume the newest open debug file. Use when cause is unknown. Supports --provider native|claude|codex.
+description: Systematic debugging with persistent hypothesis state that survives sessions. Args - symptom description, --incident <alert, ServiceMonitor output or App Insights link>, or none to resume the newest open debug file. Use when the cause is unknown.
 ---
 
 # flow-debug

@@ -1,6 +1,6 @@
 ---
 name: flow-design
-description: Write the app's design brief and tokens on top of the org brand base, or link and pull a Claude Design (claude.ai/design) design system; --refresh re-pulls. Required before UI builds; use up front on UI projects, or when the brand or design system changed. Supports --provider native|claude|codex.
+description: Write the app's design brief and tokens on top of the org brand base, or link and pull a Claude Design (claude.ai/design) design system; --refresh re-pulls. Required before UI builds; use up front on UI projects, or when the brand or design system changed.
 ---
 
 # flow-design

@@ -1,6 +1,6 @@
 ---
 name: flow-verify
-description: Re-verify an executed phase against its must_haves and walk the user through batched human checks. Args - phase number. Use standalone after changes, or when /flow-execute ended with human checks pending. Supports --provider native|claude|codex.
+description: Re-verify an executed phase against its must_haves and walk the user through batched human checks. Args - phase number. Use standalone after changes, or when /flow-execute ended with human checks pending.
 ---
 
 # flow-verify
