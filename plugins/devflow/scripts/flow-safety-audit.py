@@ -5,7 +5,8 @@
 
 One finding per line, `file:line  CHECK-ID  message`, then a count line. Checks
 (guard patterns and fixes: references/safety-checks.md):
-  S1-TESTDB      test config whose DB host is not local or a container
+  S1-TESTDB      test config whose DB host is not local or a container (or, on the SP
+                 SQL host, whose database is not run-named)
   S2-RM-GUARD    recursive delete on a variable target without ${VAR:?}
   S2-SET-U       shell script that does that without `set -u`
   S2-REALPATH    recursive delete on a variable with no realpath / inside-root check
@@ -14,9 +15,9 @@ One finding per line, `file:line  CHECK-ID  message`, then a count line. Checks
 S3 (prose-only rules) needs judgment and lives in the skill.
 
 Heuristics, not proof: a hit is a lead to read, a miss proves nothing. Reports DB
-host names only, never a connection string. `.env*` files are never opened and
-nothing here looks for secrets. Read-only. Exit 0 (advisory); with --strict, 1
-when anything was found; 2 when the root is not a directory. Stdlib only.
+host and database names only, never a connection string. `.env*` files are never
+opened and nothing here looks for secrets. Read-only. Exit 0 (advisory); with
+--strict, 1 when anything was found; 2 when the root is not a directory. Stdlib only.
 """
 
 import argparse
@@ -28,6 +29,11 @@ SKIP_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv", ".tox", "bi
 MAX_BYTES = 1_000_000
 
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1", "0.0.0.0", "host.docker.internal", "(localdb)", "(local)", "."}
+SP_SQL_HOST = "special-projects.database.windows.net"  # SP apps only: per-run DBs on the shared SP instance
+ADO_DB = re.compile(r"(?:^|[;'\"\s])(?:Initial Catalog|Database)\s*=\s*([^;'\"]*)", re.I)
+DENIED_DB_TOKENS = {"prod", "production", "prd", "live", "shared"}
+RUNY_DB_TOKENS = {"test", "tests", "tmp", "temp", "scratch", "ephemeral", "e2e", "ci", "run"}
+PLACEHOLDER_CHARS = set("${%<")
 URL_HOST = re.compile(r"\b(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|redis|sqlserver|mssql|cockroachdb)"
                       r"://(?:[^/\s'\"]*@)?(\[[^\]]+\]|[^@:/?\s'\",;]+)", re.I)
 # ADO.NET-style keys only inside a string (after a quote or `;`), so `host = os.environ[...]` is not read.
@@ -78,11 +84,74 @@ def compose_services(files):
     return names
 
 
+def normalize_host(host):
+    return host.split("\\")[0].strip("[]").lower()  # SQL Server `host\INSTANCE` (JSON `\\`): judge the host part
+
+
 def is_local(host, services):
-    h = host.split("\\")[0].strip("[]").lower()  # SQL Server `host\INSTANCE` (JSON `\\`): judge the host part
+    h = normalize_host(host)
     return (h in LOCAL_HOSTS or h.startswith("127.") or h in services
             or "testcontainers" in h or h.startswith(("$", "{", "%")) or "memory" in h
             or h.endswith((".db", ".sqlite", ".sqlite3")))
+
+
+def quoted_segment(text, pos):
+    """The connection string around `pos`: between the nearest quotes on its line, else the whole line."""
+    line_start = text.rfind("\n", 0, pos) + 1
+    line_end = text.find("\n", pos)
+    if line_end == -1:
+        line_end = len(text)
+    before = max(text.rfind("'", line_start, pos), text.rfind('"', line_start, pos))
+    after = [i for i in (text.find("'", pos, line_end), text.find('"', pos, line_end)) if i != -1]
+    start = before + 1 if before != -1 else line_start
+    end = min(after) if after else line_end
+    return text[start:end]
+
+
+def ado_db_names(text, host_start):
+    # Every Database / Initial Catalog key: SqlClient treats them as synonyms and uses the last one.
+    # An empty or quoted value reads as "" and is judged (not isolated), never dropped.
+    return [m.group(1).strip() for m in ADO_DB.finditer(quoted_segment(text, host_start))]
+
+
+def url_db_names(text, host_end):
+    rest = text[host_end:]
+    stop = re.search(r"[\s'\"]", rest)
+    if stop:
+        rest = rest[:stop.start()]
+    m = re.match(r":\d+", rest)
+    if m:
+        rest = rest[m.end():]
+    # Judge all: in a `sqlserver://` URL the path can be an instance and `database=` the real database;
+    # the driver uses the last `database`/`databaseName` key.
+    path = re.match(r"/([^/?#;\s'\"]+)", rest)
+    params = re.finditer(r"[?&;]database(?:Name)?=([^&;#\s'\"]+)", rest, re.I)
+    return [m.group(1) for m in ([path] if path else []) + list(params)]
+
+
+def tokenize_db_name(name):
+    s = re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", name)
+    s = re.sub(r"([A-Z]+)([A-Z][a-z])", r"\1_\2", s)
+    coarse = [t.lower() for t in re.split(r"[^A-Za-z0-9]+", s) if t]  # also splits at `$ { % <` placeholders
+    return coarse + [f for t in coarse for f in re.findall(r"[a-z]+|\d+", t)]  # `prod2` -> prod; `e2e` kept above
+
+
+def has_run_unique_part(name):
+    if re.search(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", name):
+        return True
+    for m in re.finditer(r"[0-9a-fA-F]{8,}", name):
+        if re.search(r"\d", m.group(0)):
+            return True
+    return bool(re.search(r"\d{6,}", name))
+
+
+def is_isolated_db(name):
+    tokens = tokenize_db_name(name)
+    if any(t in DENIED_DB_TOKENS for t in tokens):
+        return False
+    if any(c in PLACEHOLDER_CHARS for c in name):
+        return True
+    return any(t in RUNY_DB_TOKENS for t in tokens) and has_run_unique_part(name)
 
 
 def check_testdb(rel, text, services, out):
@@ -90,10 +159,24 @@ def check_testdb(rel, text, services, out):
         return
     for rx in (URL_HOST, ADO_HOST):
         for m in rx.finditer(text):
-            if not is_local(m.group(1), services):
-                out.append((rel, lineno(text, m.start()), "S1-TESTDB",
-                            f"test DB host '{m.group(1)}' is not local or a container; point tests at a local/"
-                            "container DB and abort test setup when the host is not local"))
+            host = m.group(1)
+            if is_local(host, services):
+                continue
+            if normalize_host(host) == SP_SQL_HOST:
+                names = url_db_names(text, m.end(1)) if rx is URL_HOST else ado_db_names(text, m.start(1))
+                db = next((n for n in names if not is_isolated_db(n)), None)
+                if not names or db == "":
+                    out.append((rel, lineno(text, m.start()), "S1-TESTDB",
+                                f"test DB host '{host}' has no database name; use a run-named database on the "
+                                "SP instance or a local/container DB"))
+                elif db is not None:
+                    out.append((rel, lineno(text, m.start()), "S1-TESTDB",
+                                f"test DB host '{host}' database '{db}' is not an isolated per-run database; "
+                                "use a run-named database on the SP instance or a local/container DB"))
+                continue
+            out.append((rel, lineno(text, m.start()), "S1-TESTDB",
+                        f"test DB host '{host}' is not local or a container; point tests at a local/"
+                        "container DB and abort test setup when the host is not local"))
 
 
 def check_rm(rel, text, out):
