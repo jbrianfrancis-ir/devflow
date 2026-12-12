@@ -110,7 +110,8 @@ def quoted_segment(text, pos):
 
 def ado_db_names(text, host_start):
     # Every Database / Initial Catalog key: SqlClient treats them as synonyms and uses the last one.
-    return [n for n in (m.group(1).strip() for m in ADO_DB.finditer(quoted_segment(text, host_start))) if n]
+    # An empty or quoted value reads as "" and is judged (not isolated), never dropped.
+    return [m.group(1).strip() for m in ADO_DB.finditer(quoted_segment(text, host_start))]
 
 
 def url_db_names(text, host_end):
@@ -164,7 +165,7 @@ def check_testdb(rel, text, services, out):
             if normalize_host(host) == SP_SQL_HOST:
                 names = url_db_names(text, m.end(1)) if rx is URL_HOST else ado_db_names(text, m.start(1))
                 db = next((n for n in names if not is_isolated_db(n)), None)
-                if not names:
+                if not names or db == "":
                     out.append((rel, lineno(text, m.start()), "S1-TESTDB",
                                 f"test DB host '{host}' has no database name; use a run-named database on the "
                                 "SP instance or a local/container DB"))
