@@ -1,0 +1,2 @@
+bump: patch
+`/flow-audit --safety` S1-TESTDB now matches `safety-checks.md`: on the shared SP Azure SQL host (`special-projects.database.windows.net`), an isolated per-run database (a test-ish token plus a unique run id, or a run-time placeholder) is accepted as a test DB, while a prod-, live-, shared-named or missing database on that host is still flagged with a message naming the database; every other remote host keeps the existing "is not local or a container" message unchanged, and the audit never prints a connection string.

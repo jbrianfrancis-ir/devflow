@@ -17,6 +17,8 @@ if host not in LOCAL and host != SP_SQL_HOST:
 
 The same shape works in C# (`new NpgsqlConnectionStringBuilder(cs).Host`) or TypeScript (`new URL(url).hostname`). Print the host, never the connection string.
 
+For the SP SQL host, `scripts/flow-safety-audit.py` accepts only a run-named test database: a test-ish token (`test`, `tmp`, `ci`, `run`, ...) plus a unique run id, or a run-time placeholder, and never a prod-, live- or shared-named one.
+
 ## S2 Recursive-delete guards
 A recursive delete on a variable target (`rm -rf`, `rmtree`, `rimraf`, `Remove-Item -Recurse`) has three guards:
 1. `${VAR:?}` on every variable in the path. If the variable is empty, the script stops instead of deleting the parent.
