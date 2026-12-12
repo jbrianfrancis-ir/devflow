@@ -5,12 +5,13 @@ Guard patterns for code an agent writes or runs, and the checks `/flow-audit --s
 Out of scope: DevFlow does not look for committed keys, tokens or `.env` files, and it adds no secret or `.env` deny rules. `/flow-audit --safety` never reports them. Destructive git commands belong to `destructive-git-guard.py` (`/flow-hooks`, `docs/hooks.md`), not to these checks.
 
 ## S1 Test-DB guard
-Tests run against a local or container DB: `localhost`, `127.0.0.1`, `::1`, `host.docker.internal`, a docker-compose service name, testcontainers, or in-memory/SQLite. Test setup that can drop, truncate, reset or migrate stops before it touches anything when the host is not local. Planner: a task that writes DB test setup names this guard in its `<action>`. Executor: write it into the shared fixture, once per test project.
+Tests run against a local or container DB: `localhost`, `127.0.0.1`, `::1`, `host.docker.internal`, a docker-compose service name, testcontainers, or in-memory/SQLite — or, for an SP app on the shared SP Azure SQL instance (`templates/architecture.md` → Infrastructure), an isolated per-run database on that instance; the fixture creates and drops only that run-named database and never touches another. A shared live, production or other non-isolated database is never a test DB. Test setup that can drop, truncate, reset or migrate stops before it touches anything when the host is neither local nor that named SP SQL host (`test-policy.md` → SP / AutomationHub notes). Planner: a task that writes DB test setup names this guard in its `<action>`. Executor: write it into the shared fixture, once per test project.
 
 ```python
 LOCAL = {"localhost", "127.0.0.1", "::1", "host.docker.internal", "db"}  # "db": the compose service
+SP_SQL_HOST = "special-projects.database.windows.net"  # SP apps only: per-run databases on the shared SP instance
 host = urlparse(os.environ["TEST_DATABASE_URL"]).hostname
-if host not in LOCAL:
+if host not in LOCAL and host != SP_SQL_HOST:
     raise SystemExit(f"WARNING: test DB host is {host}, not local; refusing to reset it")
 ```
 
