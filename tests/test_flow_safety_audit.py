@@ -109,6 +109,61 @@ class SafetyAuditTests(unittest.TestCase):
         self.assertEqual({(rel, "S5-NO-WARNING") for rel in ("scripts/reset.sh", "scripts/deploy.ps1", "scripts/t1.sh",
                           "scripts/t2.sh", "scripts/t3.sh", "scripts/t4.ps1", "scripts/t5.py")}, found)
 
+    def test_sp_sql_host_with_isolated_per_run_database_is_not_flagged(self):
+        root = self.make_repo({
+            "tests/appsettings.Testing.json":
+                '"Db1": "Server=special-projects.database.windows.net,1433;Database=AppDb_test_3f9c2a1b;User Id=u;Password=hunter2"\n'
+                '"Db2": "Server=tcp:SPECIAL-PROJECTS.database.windows.net;Initial Catalog=e2e_9b2f4c1d-4e6f-48a1-b2c3-d4e5f6a7b8c9;User Id=u;Password=hunter2"\n'
+                '"Db3": "sqlserver://u:s3cretpw@special-projects.database.windows.net/it_run_20261212123456"\n'
+                '"Db4": "Server=special-projects.database.windows.net;Database=Test_{RunId};User Id=u;Password=hunter2"\n'
+                '"Db5": "sqlserver://u:s3cretpw@special-projects.database.windows.net/t_$DB_RUN"\n'
+                '"Db6": "sqlserver://u:s3cretpw@special-projects.database.windows.net/?database=ci_20261212123456"\n',
+        })
+        code, out = self.run_main("--root", root)
+        self.assertEqual(0, code)
+        self.assertEqual(0, out.count("S1-TESTDB"))
+        for value in ("hunter2", "s3cretpw", "Password=", "Server=special-projects"):
+            self.assertNotIn(value, out)
+
+    def test_sp_sql_host_with_shared_or_static_database_is_flagged(self):
+        root = self.make_repo({
+            "tests/appsettings.Testing.json":
+                '"A1": "Server=special-projects.database.windows.net;Database=AppDb;User Id=u;Password=hunter2"\n'
+                '"A2": "sqlserver://u:s3cretpw@special-projects.database.windows.net/AppDb"\n'
+                '"A3": "Server=special-projects.database.windows.net;Database=Production;User Id=u;Password=hunter2"\n'
+                '"A4": "sqlserver://u:s3cretpw@special-projects.database.windows.net/Production"\n'
+                '"A5": "Server=special-projects.database.windows.net;Database=AppDb_Test;User Id=u;Password=hunter2"\n'
+                '"A6": "sqlserver://u:s3cretpw@special-projects.database.windows.net/AppDb_Test"\n'
+                '"A7": "Server=special-projects.database.windows.net;User Id=u;Password=hunter2"\n'
+                '"A8": "sqlserver://u:s3cretpw@special-projects.database.windows.net"\n'
+                '"A9": "Server=special-projects.database.windows.net;Database=Prod_test_20261212123456;User Id=u;Password=hunter2"\n'
+                '"A10": "sqlserver://u:s3cretpw@special-projects.database.windows.net/Prod_test_20261212123456"\n',
+        })
+        code, out = self.run_main("--root", root)
+        self.assertEqual(0, code)
+        self.assertEqual(10, out.count("S1-TESTDB"))
+        for n in range(1, 11):
+            self.assertIn(f"tests/appsettings.Testing.json:{n}  S1-TESTDB", out)
+        self.assertIn("database 'AppDb' is not an isolated per-run database", out)
+        self.assertIn("has no database name", out)
+        for value in ("hunter2", "s3cretpw", "Password=", "Server=special-projects"):
+            self.assertNotIn(value, out)
+
+    def test_other_remote_hosts_are_flagged_even_with_a_run_named_database(self):
+        root = self.make_repo({
+            "tests/appsettings.Testing.json":
+                '"B1": "Server=prod-sql.example.com;Database=AppDb_test_3f9c2a1b;User Id=u;Password=hunter2"\n'
+                '"B2": "Server=other.database.windows.net;Database=AppDb_test_3f9c2a1b;User Id=u;Password=hunter2"\n'
+                '"B3": "Server=x.rds.amazonaws.com;Database=AppDb_test_3f9c2a1b;User Id=u;Password=hunter2"\n'
+                '"B4": "Server=special-projects.database.windows.net.evil.example;Database=AppDb_test_3f9c2a1b;User Id=u;Password=hunter2"\n',
+        })
+        code, out = self.run_main("--root", root)
+        self.assertEqual(0, code)
+        self.assertEqual(4, out.count("S1-TESTDB"))
+        self.assertEqual(4, out.count("is not local or a container"))
+        for value in ("hunter2", "Password=", "Server=special-projects"):
+            self.assertNotIn(value, out)
+
     def test_strict_exit_codes_and_env_files_are_never_read(self):
         root = self.make_repo({"tests/.env.test": "DATABASE_URL=postgres://u:p@prod-db.example.com/app\n"})
         self.assertEqual((0, "0 finding(s)\n"), self.run_main("--root", root, "--strict"))
