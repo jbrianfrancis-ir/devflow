@@ -121,10 +121,11 @@ def url_db_names(text, host_end):
     m = re.match(r":\d+", rest)
     if m:
         rest = rest[m.end():]
-    # Judge both: in a `sqlserver://` URL the path can be an instance and `database=` the real database.
+    # Judge all: in a `sqlserver://` URL the path can be an instance and `database=` the real database;
+    # the driver uses the last `database`/`databaseName` key.
     path = re.match(r"/([^/?#;\s'\"]+)", rest)
-    param = re.search(r"[?&;]database(?:Name)?=([^&;#\s'\"]+)", rest, re.I)
-    return [m.group(1) for m in (path, param) if m]
+    params = re.finditer(r"[?&;]database(?:Name)?=([^&;#\s'\"]+)", rest, re.I)
+    return [m.group(1) for m in ([path] if path else []) + list(params)]
 
 
 def tokenize_db_name(name):

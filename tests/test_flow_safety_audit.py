@@ -146,12 +146,13 @@ class SafetyAuditTests(unittest.TestCase):
                 '"A15": "Server=special-projects.database.windows.net;Database=${PROD_DB};Password=hunter2"\n'
                 '"A16": "sqlserver://u:s3cretpw@special-projects.database.windows.net/live_$DB_RUN"\n'
                 '"A17": "Server=special-projects.database.windows.net;Database=AppDb_test_3f9c2a1b;Initial Catalog=Production"\n'
-                '"A18": "sqlserver://u:s3cretpw@special-projects.database.windows.net/ci_20261212123456?database=AppDb"\n'
-                '"A19": "Server=special-projects.database.windows.net;Database=Prod2_test_20261212123456;Password=hunter2"\n',
+                '"A18": "sqlserver://u:s3cretpw@special-projects.database.windows.net/ci_20261212123456?Database=AppDb"\n'
+                '"A19": "Server=special-projects.database.windows.net;Database=Prod2_test_20261212123456;Password=hunter2"\n'
+                '"A20": "jdbc:sqlserver://special-projects.database.windows.net:1433;databaseName=ci_20261212123456;databaseName=Production"\n',
         })
         code, out = self.run_main("--root", root)
         self.assertEqual(0, code)
-        self.assertEqual(19, out.count("S1-TESTDB"))
+        self.assertEqual(20, out.count("S1-TESTDB"))
         sp = "S1-TESTDB  test DB host 'special-projects.database.windows.net'"
         for n in (7, 8):
             self.assertIn(f"tests/appsettings.Testing.json:{n}  {sp} has no database name", out)
@@ -159,7 +160,7 @@ class SafetyAuditTests(unittest.TestCase):
         self.assertIn(f"tests/appsettings.Testing.json:18  {sp} database 'AppDb' is not", out)  # path and database=
         self.assertIn("tests/appsettings.Testing.json:12  S1-TESTDB  test DB host "
                       "'special-projects.database.windows.net' has no database name", out)  # never reads the next string
-        for n in range(1, 20):
+        for n in range(1, 21):
             self.assertIn(f"tests/appsettings.Testing.json:{n}  S1-TESTDB", out)
         self.assertIn("database 'AppDb' is not an isolated per-run database", out)
         self.assertIn("has no database name", out)
