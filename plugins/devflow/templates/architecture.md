@@ -33,6 +33,7 @@ anything needed outside this file is a checkpoint:decision, never an improvisati
      specific or stricter here. A conflict is resolved by changing the plan, never by reinterpreting
      the principle — if a principle is wrong, amend this file deliberately, as its own decision. -->
 - {e.g. No feature merges without an integration test against a real database — mocks don't count}
+- {e.g. Business rules live on domain entities (`order.Cancel(...)`), never copied across handlers or slices}
 - {e.g. Every endpoint enforces authorization at the handler; no reliance on gateway filtering}
 - {e.g. Public API changes ship behind a version; no breaking change without a deprecation window}
 
@@ -56,7 +57,8 @@ anything needed outside this file is a checkpoint:decision, never an improvisati
 
 ## Architecture & patterns
 - {e.g. vertical slice per feature; API in Minimal APIs; no MediatR}
-- {project layout: solution structure, naming. Default: CPM (`Directory.Packages.props`), `global.json` with `rollForward: latestFeature`, `Directory.Build.props` with Nullable on, warnings as errors and Microsoft.CodeAnalysis.BannedApiAnalyzers + `BannedSymbols.txt`; a `tests/Architecture` boundary test (TngTech.ArchUnitNET or NetArchTest.Rules — app picks); React: eslint `import/no-restricted-paths` + `react-hooks` (per app, `no-restricted-syntax` may confine `useEffect` to framework code)}
+- {style, chosen at `/flow-new` step 2b; not every project must be vertical slice. **Vertical slice** is the recommended default for a standard new .NET app: one feature per file/folder holding request, validator, handler and endpoint; `DbContext` injected directly, no new `I*Repository`; a new feature adds files instead of editing shared endpoint/service barrels. Flat for a tiny tool; modular monolith with slices inside each module for a large system. An existing repo keeps whatever its own ARCHITECTURE.md records}
+- {project layout: solution structure, naming. Default: CPM (`Directory.Packages.props`), `global.json` with `rollForward: latestFeature`, `Directory.Build.props` with Nullable on, warnings as errors and Microsoft.CodeAnalysis.BannedApiAnalyzers + `BannedSymbols.txt`; a `tests/Architecture` boundary test (TngTech.ArchUnitNET or NetArchTest.Rules — app picks) enforcing module-to-module isolation (e.g. NetArchTest `NotHaveDependencyOnAny`; modules call each other only through contracts) and, where modules own SQL schemas, a schema boundary check (a module's SQL touches only its own schema); React: eslint `import/no-restricted-paths` + `react-hooks` (per app, `no-restricted-syntax` may confine `useEffect` to framework code)}
 
 ## Infrastructure (Azure / Aspire resources)
 - {e.g. Azure SQL via AddAzureSqlServer, or PostgreSQL Flexible Server via AddAzurePostgresFlexibleServer — either on managed identity. Azure SQL when the app joins a shared IR database or must run on Mac and PC without a local SQL container; PostgreSQL Flexible when the app owns its database and local containers are fine. Redis for cache; Key Vault for secrets}
