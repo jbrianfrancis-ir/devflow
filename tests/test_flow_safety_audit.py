@@ -117,7 +117,8 @@ class SafetyAuditTests(unittest.TestCase):
                 '"Db3": "sqlserver://u:s3cretpw@special-projects.database.windows.net/it_run_20261212123456"\n'
                 '"Db4": "Server=special-projects.database.windows.net;Database=Test_{RunId};User Id=u;Password=hunter2"\n'
                 '"Db5": "sqlserver://u:s3cretpw@special-projects.database.windows.net/t_$DB_RUN"\n'
-                '"Db6": "sqlserver://u:s3cretpw@special-projects.database.windows.net/?database=ci_20261212123456"\n',
+                '"Db6": "sqlserver://u:s3cretpw@special-projects.database.windows.net/?database=ci_20261212123456"\n'
+                '"Db7": "jdbc:sqlserver://special-projects.database.windows.net:1433;databaseName=ci_20261212123456"\n',
         })
         code, out = self.run_main("--root", root)
         self.assertEqual(0, code)
@@ -139,14 +140,26 @@ class SafetyAuditTests(unittest.TestCase):
                 '"A9": "Server=special-projects.database.windows.net;Database=Prod_test_20261212123456;User Id=u;Password=hunter2"\n'
                 '"A10": "sqlserver://u:s3cretpw@special-projects.database.windows.net/Prod_test_20261212123456"\n'
                 '"A11": "Server=special-projects.database.windows.net;Database=AppDb_20261212123456;Password=hunter2"\n'
-                '{"A12": "Server=special-projects.database.windows.net;Password=hunter2", "X": "Database=AppDb_test_3f9c2a1b"}\n',
+                '{"A12": "Server=special-projects.database.windows.net;Password=hunter2", "X": "Database=AppDb_test_3f9c2a1b"}\n'
+                '"A13": "Server=special-projects.database.windows.net;Database=MyApp_Live%RUN_ID%;Password=hunter2"\n'
+                '"A14": "sqlserver://u:s3cretpw@special-projects.database.windows.net/Prod{RunId}"\n'
+                '"A15": "Server=special-projects.database.windows.net;Database=${PROD_DB};Password=hunter2"\n'
+                '"A16": "sqlserver://u:s3cretpw@special-projects.database.windows.net/live_$DB_RUN"\n'
+                '"A17": "Server=special-projects.database.windows.net;Database=AppDb_test_3f9c2a1b;Initial Catalog=Production"\n'
+                '"A18": "sqlserver://u:s3cretpw@special-projects.database.windows.net/ci_20261212123456?database=AppDb"\n'
+                '"A19": "Server=special-projects.database.windows.net;Database=Prod2_test_20261212123456;Password=hunter2"\n',
         })
         code, out = self.run_main("--root", root)
         self.assertEqual(0, code)
-        self.assertEqual(12, out.count("S1-TESTDB"))
+        self.assertEqual(19, out.count("S1-TESTDB"))
+        sp = "S1-TESTDB  test DB host 'special-projects.database.windows.net'"
+        for n in (7, 8):
+            self.assertIn(f"tests/appsettings.Testing.json:{n}  {sp} has no database name", out)
+        self.assertIn(f"tests/appsettings.Testing.json:17  {sp} database 'Production' is not", out)  # every DB key
+        self.assertIn(f"tests/appsettings.Testing.json:18  {sp} database 'AppDb' is not", out)  # path and database=
         self.assertIn("tests/appsettings.Testing.json:12  S1-TESTDB  test DB host "
                       "'special-projects.database.windows.net' has no database name", out)  # never reads the next string
-        for n in range(1, 13):
+        for n in range(1, 20):
             self.assertIn(f"tests/appsettings.Testing.json:{n}  S1-TESTDB", out)
         self.assertIn("database 'AppDb' is not an isolated per-run database", out)
         self.assertIn("has no database name", out)

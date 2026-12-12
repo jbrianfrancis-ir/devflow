@@ -108,12 +108,12 @@ def quoted_segment(text, pos):
     return text[start:end]
 
 
-def ado_db_name(text, host_start):
-    m = ADO_DB.search(quoted_segment(text, host_start))
-    return m.group(1).strip() if m else ""
+def ado_db_names(text, host_start):
+    # Every Database / Initial Catalog key: SqlClient treats them as synonyms and uses the last one.
+    return [n for n in (m.group(1).strip() for m in ADO_DB.finditer(quoted_segment(text, host_start))) if n]
 
 
-def url_db_name(text, host_end):
+def url_db_names(text, host_end):
     rest = text[host_end:]
     stop = re.search(r"[\s'\"]", rest)
     if stop:
@@ -121,17 +121,17 @@ def url_db_name(text, host_end):
     m = re.match(r":\d+", rest)
     if m:
         rest = rest[m.end():]
-    m = re.match(r"/([^/?#;\s'\"]*)", rest)
-    if m and m.group(1):
-        return m.group(1)
-    m = re.search(r"[?&;]database=([^&;#\s'\"]+)", rest)
-    return m.group(1) if m else ""
+    # Judge both: in a `sqlserver://` URL the path can be an instance and `database=` the real database.
+    path = re.match(r"/([^/?#;\s'\"]+)", rest)
+    param = re.search(r"[?&;]database(?:Name)?=([^&;#\s'\"]+)", rest, re.I)
+    return [m.group(1) for m in (path, param) if m]
 
 
 def tokenize_db_name(name):
     s = re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", name)
     s = re.sub(r"([A-Z]+)([A-Z][a-z])", r"\1_\2", s)
-    return [t.lower() for t in re.split(r"[_\-.\s]+", s) if t]
+    coarse = [t.lower() for t in re.split(r"[^A-Za-z0-9]+", s) if t]  # also splits at `$ { % <` placeholders
+    return coarse + [f for t in coarse for f in re.findall(r"[a-z]+|\d+", t)]  # `prod2` -> prod; `e2e` kept above
 
 
 def has_run_unique_part(name):
@@ -161,12 +161,13 @@ def check_testdb(rel, text, services, out):
             if is_local(host, services):
                 continue
             if normalize_host(host) == SP_SQL_HOST:
-                db = url_db_name(text, m.end(1)) if rx is URL_HOST else ado_db_name(text, m.start(1))
-                if not db:
+                names = url_db_names(text, m.end(1)) if rx is URL_HOST else ado_db_names(text, m.start(1))
+                db = next((n for n in names if not is_isolated_db(n)), None)
+                if not names:
                     out.append((rel, lineno(text, m.start()), "S1-TESTDB",
                                 f"test DB host '{host}' has no database name; use a run-named database on the "
                                 "SP instance or a local/container DB"))
-                elif not is_isolated_db(db):
+                elif db is not None:
                     out.append((rel, lineno(text, m.start()), "S1-TESTDB",
                                 f"test DB host '{host}' database '{db}' is not an isolated per-run database; "
                                 "use a run-named database on the SP instance or a local/container DB"))
