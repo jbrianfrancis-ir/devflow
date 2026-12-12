@@ -137,12 +137,16 @@ class SafetyAuditTests(unittest.TestCase):
                 '"A7": "Server=special-projects.database.windows.net;User Id=u;Password=hunter2"\n'
                 '"A8": "sqlserver://u:s3cretpw@special-projects.database.windows.net"\n'
                 '"A9": "Server=special-projects.database.windows.net;Database=Prod_test_20261212123456;User Id=u;Password=hunter2"\n'
-                '"A10": "sqlserver://u:s3cretpw@special-projects.database.windows.net/Prod_test_20261212123456"\n',
+                '"A10": "sqlserver://u:s3cretpw@special-projects.database.windows.net/Prod_test_20261212123456"\n'
+                '"A11": "Server=special-projects.database.windows.net;Database=AppDb_20261212123456;Password=hunter2"\n'
+                '{"A12": "Server=special-projects.database.windows.net;Password=hunter2", "X": "Database=AppDb_test_3f9c2a1b"}\n',
         })
         code, out = self.run_main("--root", root)
         self.assertEqual(0, code)
-        self.assertEqual(10, out.count("S1-TESTDB"))
-        for n in range(1, 11):
+        self.assertEqual(12, out.count("S1-TESTDB"))
+        self.assertIn("tests/appsettings.Testing.json:12  S1-TESTDB  test DB host "
+                      "'special-projects.database.windows.net' has no database name", out)  # never reads the next string
+        for n in range(1, 13):
             self.assertIn(f"tests/appsettings.Testing.json:{n}  S1-TESTDB", out)
         self.assertIn("database 'AppDb' is not an isolated per-run database", out)
         self.assertIn("has no database name", out)
@@ -155,13 +159,14 @@ class SafetyAuditTests(unittest.TestCase):
                 '"B1": "Server=prod-sql.example.com;Database=AppDb_test_3f9c2a1b;User Id=u;Password=hunter2"\n'
                 '"B2": "Server=other.database.windows.net;Database=AppDb_test_3f9c2a1b;User Id=u;Password=hunter2"\n'
                 '"B3": "Server=x.rds.amazonaws.com;Database=AppDb_test_3f9c2a1b;User Id=u;Password=hunter2"\n'
-                '"B4": "Server=special-projects.database.windows.net.evil.example;Database=AppDb_test_3f9c2a1b;User Id=u;Password=hunter2"\n',
+                '"B4": "Server=special-projects.database.windows.net.evil.example;Database=AppDb_test_3f9c2a1b;User Id=u;Password=hunter2"\n'
+                '"B5": "sqlserver://u:s3cretpw@special-projects.database.windows.net.evil.example/it_run_20261212123456"\n',
         })
         code, out = self.run_main("--root", root)
         self.assertEqual(0, code)
-        self.assertEqual(4, out.count("S1-TESTDB"))
-        self.assertEqual(4, out.count("is not local or a container"))
-        for value in ("hunter2", "Password=", "Server=special-projects"):
+        self.assertEqual(5, out.count("S1-TESTDB"))
+        self.assertEqual(5, out.count("is not local or a container"))
+        for value in ("hunter2", "s3cretpw", "Password=", "Server=special-projects"):
             self.assertNotIn(value, out)
 
     def test_strict_exit_codes_and_env_files_are_never_read(self):
