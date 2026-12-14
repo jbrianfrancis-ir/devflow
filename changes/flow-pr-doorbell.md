@@ -1,0 +1,2 @@
+bump: minor
+`/flow-pr` and `/flow-ci` can now send an opt-in "doorbell" webhook event (`pr_ready` on open, `ci_green` when the PR head's required checks are green) so an Engineering agent wakes on the result instead of polling; it sends only for `InformativeResearch` / `jbrianfrancis-ir` repos named `SpecialProjects.*` or `AutomationHub.*`, and with no `~/.config/grok-doorbell/` config it makes no network call (each call still logs one line to `~/.local/state/grok-doorbell/doorbell.jsonl`).

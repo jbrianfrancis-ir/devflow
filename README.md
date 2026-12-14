@@ -111,6 +111,31 @@ Retired in 0.49.0: `/flow-second-opinion` (its trial ended 2026-10-30) — use `
   `autonomy.max_hours`, `git.base`, `git.origin`, `git.upstream`, `git.branch`, `deploy.tool`, `usage_report`.
 - Provider dispatch, model tiers and per-role effort: [docs/providers.md](docs/providers.md). Loop rails: [docs/autonomy.md](docs/autonomy.md).
 
+## Doorbell (optional)
+
+`/flow-pr` can send a `pr_ready` webhook event when it opens a pull request, and `/flow-ci`
+can send `ci_green` when the PR's checks go green on its head SHA, so an Engineering agent
+wakes on the result instead of polling. It is an explicit step in each skill, not a hook. It
+only sends for repos owned by `InformativeResearch` or `jbrianfrancis-ir` whose name starts
+with `SpecialProjects.` or `AutomationHub.`; anything else is logged as rejected.
+
+Setup: copy the webhook URL and the sender key from the Grok Bot routine panel for the routine
+named "Claude Code doorbell (ci_green)", then (the key never goes on a command line or into
+shell history):
+```
+mkdir -m 700 ~/.config/grok-doorbell
+(umask 077; printf 'webhook URL: '; read -rs v && echo && printf '%s\n' "$v" > ~/.config/grok-doorbell/url)
+(umask 077; printf 'sender key: '; read -rs v && echo && printf '%s\n' "$v" > ~/.config/grok-doorbell/sender-key)
+```
+The directory must stay mode 700 and `sender-key` mode 600 (`url` must not be group- or other-writable), or
+nothing is sent and one warning goes to stderr. The payload carries only `v`, `kind`, `repo`,
+`pr`, `pr_url`, `head_sha`, `idem`, `hop` and `sent_at`: no logs, diffs, prompts or secrets.
+`ci_green` is capped at 10 per ET day and 3 per pull request; overflow is logged, not sent,
+and `pr_ready` is never capped. Every call, configured or not, appends one line to
+`~/.local/state/grok-doorbell/doorbell.jsonl` and prints one stdout line; with no config it
+makes no network call and writes no stderr. `pr_ready` is sent but the receiver only logs it;
+only `ci_green` wakes anyone. Details: the `plugins/devflow/scripts/flow-doorbell.py` docstring.
+
 ## Documentation
 
 Every topic page this README links out to — providers, execution model, autonomy, parallel work,
