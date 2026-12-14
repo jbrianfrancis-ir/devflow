@@ -330,6 +330,9 @@ class DoorbellTest(unittest.TestCase):
         self.stub.set_status(500)
         outputs.append(run(self.home, "ci_green", REPO, "4", "4" * 40,
                           now="2026-12-13T09:10:00-05:00"))
+        # The paths really ran (a silent no-op sender would leak nothing too).
+        self.assertEqual([r["decision"] for r in self.home.log_lines()],
+                         ["sent", "dup", "error", "error", "error"])
         for value in (KEY, "URLMARK", f"127.0.0.1:{self.stub.port}"):
             self.assertNotIn(value, self.home.log_text())
             for result in outputs:
