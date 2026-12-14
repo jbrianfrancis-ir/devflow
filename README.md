@@ -111,6 +111,29 @@ Retired in 0.49.0: `/flow-second-opinion` (its trial ended 2026-10-30) — use `
   `autonomy.max_hours`, `git.base`, `git.origin`, `git.upstream`, `git.branch`, `deploy.tool`, `usage_report`.
 - Provider dispatch, model tiers and per-role effort: [docs/providers.md](docs/providers.md). Loop rails: [docs/autonomy.md](docs/autonomy.md).
 
+## Doorbell (optional)
+
+`/flow-pr` can send a `pr_ready` webhook event when it opens a pull request, and `/flow-ci`
+can send `ci_green` when the PR's checks go green on that head SHA — so an Engineering agent
+wakes on the result instead of polling. It is an explicit step in each skill, not a hook, and
+it is silent unless you configure it.
+
+Setup: `mkdir -m 700 ~/.config/grok-doorbell`, then write the webhook URL to
+`~/.config/grok-doorbell/url` and the key to `~/.config/grok-doorbell/sender-key` (mode 600
+for both), copied from the Grok Bot routine panel for the routine named "Claude Code
+doorbell (ci_green)":
+```
+echo '<webhook-url>' > ~/.config/grok-doorbell/url
+echo '<sender-key>' > ~/.config/grok-doorbell/sender-key
+chmod 600 ~/.config/grok-doorbell/url ~/.config/grok-doorbell/sender-key
+```
+The payload carries only `v`, `kind`, `repo`, `pr`, `pr_url`, `head_sha`, `idem`, `hop` and
+`sent_at` — nothing else, no logs, diffs, prompts or secrets. It caps `ci_green` at 10 per
+ET day and 3 per pull request; overflow is logged, not sent, and `pr_ready` is never capped.
+Every attempt is logged to `~/.local/state/grok-doorbell/doorbell.jsonl`. With no config
+files, both skills stay silent and unaffected. `pr_ready` is sent but the receiver only logs
+it — only `ci_green` wakes anyone.
+
 ## Documentation
 
 Every topic page this README links out to — providers, execution model, autonomy, parallel work,
