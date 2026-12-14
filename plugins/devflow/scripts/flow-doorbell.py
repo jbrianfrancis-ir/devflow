@@ -17,14 +17,14 @@ Payload POSTed as JSON, Authorization: Bearer <sender-key>:
   seconds precision). Nothing else — no logs, diffs, prompts or secrets.
 
 Config (Path.home(), so HOME points tests at a fixture):
-  ~/.config/grok-doorbell/url          the webhook URL (mode 600 or 644; never group/other writable)
+  ~/.config/grok-doorbell/url          the webhook URL (not group/other writable: 600, 644)
   ~/.config/grok-doorbell/sender-key   the bearer key (mode 600)
   the directory itself must be mode 700
 Missing or empty (after strip) -> decision error, reason "not configured", quiet (no
 stderr). Dir or sender-key with any group/other bit, or url writable by group/other
-(checked only on posix) -> no send, one stderr warning (never the key), decision error, reason "config permissions too
-loose". The URL must be https, except http is allowed for a loopback host (127.0.0.1 or
-localhost) so tests can run a local stub.
+(checked only on posix) -> no send, one stderr warning (never the key), decision error,
+reason "config permissions too loose". The URL must be https, except http is allowed for
+a loopback host (127.0.0.1 or localhost) so tests can run a local stub.
 
 Checks, in order, first failure decides (one log line per invocation, always):
   0. DOORBELL_NOW (a test-only clock override, parsed with datetime.fromisoformat and
@@ -42,22 +42,24 @@ Checks, in order, first failure decides (one log line per invocation, always):
      this repo#pr -> capped "pr cap 3".
   9. config missing/loose/url-scheme, as above.
   10. one POST attempt, 5s timeout, redirects refused (so the bearer header never follows a
-      3xx; a loopback URL also bypasses *_proxy). 2xx -> sent. Otherwise -> error "http error" (http = the status) or "network
-      error" (http = null) and nothing is recorded, so a later rerun can still send.
+      3xx; a loopback URL also bypasses *_proxy). 2xx -> sent. Otherwise -> error
+      "http error" (http = the status) or "network error" (http = null) and nothing is
+      recorded, so a later rerun can still send.
 
 Caps count only *sent* ci_green rows; pr_ready is deduped by idem but never capped and
 never counts toward a cap.
 
 The log is also the state — no second file: ~/.local/state/grok-doorbell/doorbell.jsonl
-(dir created mode 700), one JSON line per invocation, written even when unconfigured, keys exactly: ts, side ("sender"),
-decision (sent|filed|dup|capped|rejected|error), reason, kind, repo, pr (int when valid,
-else the raw argument truncated to 100 chars, or null when absent), head_sha, idem (null
-until every piece validates), day_count (int; sent ci_green today ET, after this event),
+(dir created mode 700), one JSON line per invocation, written even when unconfigured,
+keys exactly: ts, side ("sender"), decision (sent|filed|dup|capped|rejected|error),
+reason, kind, repo, pr (int when valid, else the raw argument truncated to 100 chars, or
+null when absent), head_sha, idem (null until every piece validates), day_count (int;
+sent ci_green today ET, after this event),
 pr_count (int, or null when repo/pr is invalid; sent ci_green for this repo#pr, after this
-event), http (int or null). A line that is not a JSON object (or not UTF-8, or whose idem is not a string) is skipped
-when reading, never
-crashes the script. The key, the URL, the Authorization header, and any exception text are
-never written to the log, stdout or stderr.
+event), http (int or null). When reading, bytes that are not UTF-8 are replaced, and a
+line that is not a JSON object, or whose idem is neither a string nor null, is skipped:
+a bad line never crashes the script. The key, the URL, the Authorization header, and any
+exception text are never written to the log, stdout or stderr.
 
 stdout is exactly one line: "doorbell: <kind> <decision>", plus " (<reason>)" when not
 sent. Any exception anywhere -> stdout "doorbell: internal error" (no exception text), a

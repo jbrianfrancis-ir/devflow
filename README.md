@@ -124,10 +124,10 @@ named "Claude Code doorbell (ci_green)", then (the key never goes on a command l
 shell history):
 ```
 mkdir -m 700 ~/.config/grok-doorbell
-(umask 077; read -rs -p 'webhook URL: ' v && printf '%s\n' "$v" > ~/.config/grok-doorbell/url)
-(umask 077; read -rs -p 'sender key: ' v && printf '%s\n' "$v" > ~/.config/grok-doorbell/sender-key)
+(umask 077; printf 'webhook URL: '; read -rs v; echo; printf '%s\n' "$v" > ~/.config/grok-doorbell/url)
+(umask 077; printf 'sender key: '; read -rs v; echo; printf '%s\n' "$v" > ~/.config/grok-doorbell/sender-key)
 ```
-The directory must stay mode 700 and `sender-key` mode 600 (`url` may be 600 or 644), or
+The directory must stay mode 700 and `sender-key` mode 600 (`url` must not be group- or other-writable), or
 nothing is sent and one warning goes to stderr. The payload carries only `v`, `kind`, `repo`,
 `pr`, `pr_url`, `head_sha`, `idem`, `hop` and `sent_at`: no logs, diffs, prompts or secrets.
 `ci_green` is capped at 10 per ET day and 3 per pull request; overflow is logged, not sent,

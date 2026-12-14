@@ -5,6 +5,7 @@ user's /flow-pr and /flow-ci invoke) and a secret — a webhook URL or sender ke
 reach the log, stdout or stderr. Every config value here is a distinctive SYNTHETIC marker
 (KEYMARK-.../URLMARK-...); none of it is a real webhook or key.
 """
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -164,13 +165,15 @@ class DoorbellTest(unittest.TestCase):
         self.assertRegex(self.stub.requests[0][2]["sent_at"], r"-0[45]:00$")
         self.assertEqual(2, self.home.log_lines()[-1]["day_count"])
 
+    @unittest.skipIf(importlib.util.find_spec("tzdata") is not None,
+                     "the tzdata package overrides PYTHONTZPATH, so the tz-failure path never runs")
     def test_missing_tz_database_still_exits_zero(self):
         # r1 review: ZoneInfo at import time crashed with a traceback and exit 1.
         result = run(self.home, "ci_green", REPO, "7", SHA,
                      extra_env={"PYTHONTZPATH": "/nonexistent-tz"})
         self.assertEqual(0, result.returncode, result.stderr)
-        self.assertEqual(1, len(result.stdout.splitlines()))
-        self.assertTrue(result.stdout.startswith("doorbell: "), result.stdout)
+        self.assertEqual("doorbell: internal error", result.stdout.strip())
+        self.assertEqual([], self.stub.requests)
         self.assertNotIn("Traceback", result.stderr)
 
     def test_loopback_url_bypasses_proxy_settings(self):
@@ -182,6 +185,7 @@ class DoorbellTest(unittest.TestCase):
         self.assertEqual("sent", self.home.log_lines()[-1]["decision"])
 
     def test_malformed_state_lines_are_skipped(self):
+        # r1 review: a non-UTF-8 line or a list idem turned every later run into internal error.
         state = self.home.path / ".local/state/grok-doorbell"
         state.mkdir(parents=True)
         (state / "doorbell.jsonl").write_bytes(
@@ -338,6 +342,7 @@ class DoorbellTest(unittest.TestCase):
 
     @unittest.skipUnless(os.name == "posix", "posix permission bits only")
     def test_group_writable_url_blocks_send(self):
+        # r1 review: a group-writable url (which picks where the key goes) was accepted.
         (self.home.path / ".config/grok-doorbell/url").chmod(0o664)
         run(self.home, "ci_green", REPO, "7", SHA)
         self.assertEqual([], self.stub.requests)
@@ -399,9 +404,11 @@ class DoorbellTest(unittest.TestCase):
         self.assertIn("flow-doorbell.py ci_green", flow_pr)
         self.assertIn("flow-doorbell.py ci_green", flow_ci)
         # r1 class "undefined ci/local-ci.sh pass condition": both sites define it the same way.
+        # r2 class "empty statusCheckRollup read as CI off": CI-off comes from the workflows.
         for text in (flow_pr, flow_ci):
             self.assertIn("an empty rollup alone is never green", text)
-        self.assertIn("this pass pushed nothing and the step-1 read", flow_ci)
+            self.assertIn("git grep -l pull_request", text)
+        self.assertIn("this pass pushed nothing, take the last step-1 read", flow_ci)
 
 
 if __name__ == "__main__":
