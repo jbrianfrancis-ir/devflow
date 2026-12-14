@@ -166,7 +166,7 @@ class DoorbellTest(unittest.TestCase):
         self.assertEqual(2, self.home.log_lines()[-1]["day_count"])
 
     @unittest.skipIf(importlib.util.find_spec("tzdata") is not None,
-                     "the tzdata package overrides PYTHONTZPATH, so the tz-failure path never runs")
+                     "zoneinfo falls back to the tzdata package, so the tz-failure path never runs")
     def test_missing_tz_database_still_exits_zero(self):
         # r1 review: ZoneInfo at import time crashed with a traceback and exit 1.
         result = run(self.home, "ci_green", REPO, "7", SHA,
@@ -407,7 +407,11 @@ class DoorbellTest(unittest.TestCase):
         # r2 class "empty statusCheckRollup read as CI off": CI-off comes from the workflows.
         for text in (flow_pr, flow_ci):
             self.assertIn("an empty rollup alone is never green", text)
-            self.assertIn("git grep -l pull_request", text)
+            # r3 class "CI-off inferred from pull_request trigger only": push too, exit 1 only,
+            # and a red or pending rollup still vetoes.
+            self.assertIn("git grep -l -e pull_request -e push", text)
+            self.assertIn("exits 1; exit 0 or any error is not off", text)
+            self.assertIn("no failing or pending check", text)
         self.assertIn("this pass pushed nothing, take the last step-1 read", flow_ci)
 
 
