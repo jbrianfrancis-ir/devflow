@@ -96,12 +96,14 @@ class Home:
         self.temp.cleanup()
 
 
-def run(home, *args, now=None):
+def run(home, *args, now=None, extra_env=None):
     env = {k: v for k, v in os.environ.items()
             if not k.endswith("_proxy") and not k.endswith("_PROXY")}
     env["HOME"] = str(home.path)
+    env["USERPROFILE"] = str(home.path)  # Path.home() on Windows: never the real home
     if now is not None:
         env["DOORBELL_NOW"] = now
+    env.update(extra_env or {})
     return subprocess.run([sys.executable, str(SCRIPT), *args], text=True,
                           capture_output=True, env=env)
 
@@ -153,6 +155,49 @@ class DoorbellTest(unittest.TestCase):
         self.assertEqual(0, result.returncode, result.stderr)
         body = self.stub.requests[0][2]
         self.assertTrue(body["sent_at"].endswith("-04:00"), body["sent_at"])
+
+    def test_real_clock_sends_with_an_et_offset_and_counts_the_day(self):
+        # Production never sets DOORBELL_NOW; a naive clock would break sent_at and the day cap.
+        run(self.home, "ci_green", REPO, "7", SHA)
+        run(self.home, "ci_green", REPO, "8", SHA)
+        self.assertEqual(2, len(self.stub.requests))
+        self.assertRegex(self.stub.requests[0][2]["sent_at"], r"-0[45]:00$")
+        self.assertEqual(2, self.home.log_lines()[-1]["day_count"])
+
+    def test_missing_tz_database_still_exits_zero(self):
+        # r1 review: ZoneInfo at import time crashed with a traceback and exit 1.
+        result = run(self.home, "ci_green", REPO, "7", SHA,
+                     extra_env={"PYTHONTZPATH": "/nonexistent-tz"})
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(1, len(result.stdout.splitlines()))
+        self.assertTrue(result.stdout.startswith("doorbell: "), result.stdout)
+        self.assertNotIn("Traceback", result.stderr)
+
+    def test_loopback_url_bypasses_proxy_settings(self):
+        # r1 review: a plain-http bearer header must never go to a *_proxy host.
+        dead = {"http_proxy": "http://127.0.0.1:9", "HTTP_PROXY": "http://127.0.0.1:9",
+                "no_proxy": "", "NO_PROXY": ""}
+        run(self.home, "ci_green", REPO, "7", SHA, extra_env=dead)
+        self.assertEqual(1, len(self.stub.requests))
+        self.assertEqual("sent", self.home.log_lines()[-1]["decision"])
+
+    def test_malformed_state_lines_are_skipped(self):
+        state = self.home.path / ".local/state/grok-doorbell"
+        state.mkdir(parents=True)
+        (state / "doorbell.jsonl").write_bytes(
+            b'\xff\xfe not utf-8\n{"side": "sender", "decision": "sent", "idem": ["x"]}\n[1]\n')
+        result = run(self.home, "ci_green", REPO, "7", SHA)
+        self.assertEqual("doorbell: ci_green sent", result.stdout.strip())
+        self.assertEqual(1, len(self.stub.requests))
+
+    def test_pr_cap_holds_for_a_long_repo_name(self):
+        # r1 review: the logged repo was cut to 100 chars, so the per-PR cap never matched.
+        long_repo = "jbrianfrancis-ir/SpecialProjects." + "x" * 90
+        for n in range(4):
+            run(self.home, "ci_green", long_repo, "7", f"{n:x}" * 40,
+                now="2026-12-13T09:00:00-05:00")
+        self.assertEqual(3, len(self.stub.requests))
+        self.assertEqual("capped", self.home.log_lines()[-1]["decision"])
 
     def test_dedup_second_call_is_dup_and_posts_once(self):
         run(self.home, "ci_green", REPO, "7", SHA, now="2026-12-13T12:00:00-05:00")
@@ -229,6 +274,7 @@ class DoorbellTest(unittest.TestCase):
         last = self.home.log_lines()[-1]
         self.assertEqual("sent", last["decision"])
         self.assertEqual(1, last["day_count"])
+        self.assertEqual(1, last["pr_count"])  # PR 1's pr_ready does not count either
 
     def test_rejected_inputs_are_rejected_with_no_request_and_exit_zero(self):
         cases = [
@@ -289,6 +335,13 @@ class DoorbellTest(unittest.TestCase):
         entry = self.home.log_lines()[-1]
         self.assertEqual("error", entry["decision"])
         self.assertEqual("config permissions too loose", entry["reason"])
+
+    @unittest.skipUnless(os.name == "posix", "posix permission bits only")
+    def test_group_writable_url_blocks_send(self):
+        (self.home.path / ".config/grok-doorbell/url").chmod(0o664)
+        run(self.home, "ci_green", REPO, "7", SHA)
+        self.assertEqual([], self.stub.requests)
+        self.assertEqual("config permissions too loose", self.home.log_lines()[-1]["reason"])
 
     @unittest.skipUnless(os.name == "posix", "posix permission bits only")
     def test_loose_dir_permissions_block_send(self):
