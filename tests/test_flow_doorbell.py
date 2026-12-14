@@ -311,7 +311,7 @@ class DoorbellTest(unittest.TestCase):
         self.stub.set_status(200)
         second = run(self.home, "ci_green", REPO, "7", SHA, now="2026-12-13T09:05:00-05:00")
         self.assertEqual(0, second.returncode)
-        self.assertEqual(1, len(self.stub.requests))
+        self.assertEqual(2, len(self.stub.requests))  # 1 failed attempt + 1 that sent
         self.assertEqual("sent", self.home.log_lines()[-1]["decision"])
 
     def test_secrets_never_leak_to_log_stdout_or_stderr(self):
