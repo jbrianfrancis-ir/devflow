@@ -2,7 +2,7 @@
 plan: 026-01
 status: complete
 agent: executor/claude/sonnet
-commits: [57b4599, fa0c0f6, e317619, c83e6b5]
+commits: [57b4599, fa0c0f6, e317619, c83e6b5, 589f390]
 deviations: []
 human_checks: []
 deferred: []
@@ -21,6 +21,7 @@ prompt_lines 3486/4548 (no OVER BUDGET); check-change-fragment.py origin/main "b
 minor", "0 failure(s)"; next-release.py "0.70.1 -> 0.71.0".
 
 Revert proof: (a) stubbing flow-doorbell.py to `sys.exit(0)` -> `FAILED (failures=9,
-errors=7)`; (b) deleting the doorbell sentence from both SKILL.md files ->
+errors=7)` (after 589f390, which made the leak test prove its paths ran: `FAILED
+(failures=10, errors=7)`); (b) deleting the doorbell sentence from both SKILL.md files ->
 `test_skills_are_wired_to_the_sender` FAILS: "'flow-doorbell.py pr_ready' not found in
 ...". Both reverted via `git checkout --`; tree clean, suite OK again before continuing.

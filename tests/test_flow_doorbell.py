@@ -398,6 +398,10 @@ class DoorbellTest(unittest.TestCase):
         self.assertIn("flow-doorbell.py pr_ready", flow_pr)
         self.assertIn("flow-doorbell.py ci_green", flow_pr)
         self.assertIn("flow-doorbell.py ci_green", flow_ci)
+        # r1 class "undefined ci/local-ci.sh pass condition": both sites define it the same way.
+        for text in (flow_pr, flow_ci):
+            self.assertIn("an empty rollup alone is never green", text)
+        self.assertIn("this pass pushed nothing and the step-1 read", flow_ci)
 
 
 if __name__ == "__main__":

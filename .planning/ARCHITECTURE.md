@@ -121,6 +121,7 @@ No third-party packages. No `requirements.txt`, no `pyproject.toml`.
 |-----------------|--------|---------|
 | `GH_TOKEN` | Actions `github.token` (CI only) | `.github/workflows/release.yml` |
 | `DEVFLOW_SMOKE` | unset in CI; gates one live-CLI test | `tests/test_flow_agent.py` |
+| `DOORBELL_NOW` | test-only clock override (ISO-8601 with offset); unset outside tests | `plugins/devflow/scripts/flow-doorbell.py`, `tests/test_flow_doorbell.py` |
 | `BASE_REF` | Actions `github.base_ref` (PR runs only; empty on push) | `.github/workflows/lint.yml` |
 
 No local environment variables are required to work on this repo.
