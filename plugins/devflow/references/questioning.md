@@ -5,6 +5,7 @@ Goal: just enough shared understanding to write REQUIREMENTS.md — not a spec w
 Cover:
 1. **What** — one-sentence description + primary user.
 2. **Done looks like** — 3–5 observable behaviors of v1 (these become REQ-NN lines).
+   If the user names a solution ("add a queue", "build a dashboard"), ask what they need it to achieve and record that as the goal; keep the named solution as one option, not the requirement.
 3. **Out of scope** — tempting things we are NOT building (write them down; they prevent scope creep later).
 4. **Architecture** — the exact stack: runtime, frameworks, and libraries **with major versions** (`.NET 11`, `Aspire 17.x` — exact versions stay in the manifests), patterns, Azure/Aspire resources, anything forbidden. Most users have this decided — capture it verbatim into ARCHITECTURE.md (hard constraints); record softer preferences as D-NN decisions instead.
 5. **Risk** — the part the user is least sure about (candidate for research).

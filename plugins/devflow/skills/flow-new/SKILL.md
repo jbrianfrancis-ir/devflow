@@ -29,6 +29,7 @@ Context rules (all flow skills): read `.planning/STATE.md` before acting when it
    - Large multi-module system → **Modular monolith with vertical slices inside each module**, modules calling each other only through contracts.
    - Existing layered or Clean Architecture code (step 1 found it) → recommend **keeping it**; never propose a rewrite.
    Under `--auto` take the recommendation and list it in REQUIREMENTS.md `## Assumptions`. Record the chosen style, with the one-line reason, in ARCHITECTURE.md `## Architecture & patterns` and as a D-NN in PROJECT.md.
+   When the recommendation copies an existing repo, sibling app or MAP.md convention, say in one line why that choice was first made and whether the reason still holds here; if it no longer holds, recommend from this project's scale instead.
 
 3. **Research** (only if `--research`, the user asks, or the domain has real unknowns — offer, don't assume): spawn `flow-researcher` with the 2–4 questions that block roadmap decisions; output `.planning/research/RESEARCH.md`.
 
