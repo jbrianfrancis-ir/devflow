@@ -22,3 +22,4 @@
 - 025 | 2026-12-12 | flow-safety-audit S1-TESTDB accepts isolated per-run databases on the SP SQL host (special-projects.database.windows.net), aligning with safety-checks.md S1 (024 skipped: used and dropped on main) | d1a44eb..b5c427d
 - 026 | 2026-12-13 | doorbell: flow-doorbell.py stdlib sender (pr_ready/ci_green, dedup, caps, JSONL log), wired into /flow-pr step 8 and /flow-ci step 5, README section, minor fragment | 580ae4f..589f390
 - 027 | 2027-01-01 | flow-agent.py claude peer launch defaults: opus/high, subagent cap 20, model-used stderr log, folder-trust pre-check, unattended stops (trust, account switch, is_error) are FAILED; minor fragment | 1bc00cc..cdeb968
+- 028 | 2027-01-01 | PR #109 follow-up (Brian decision): claude peer folder-trust check exempts the bridge's own prober scratch dir and accepts a linked worktree whose main checkout is trusted; all else strict | 3c85ef2..4c58d76
