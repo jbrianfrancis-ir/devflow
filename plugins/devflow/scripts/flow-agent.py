@@ -35,8 +35,26 @@ ALL_ROLES = READ_ONLY_ROLES | WRITE_ROLES
 # on 2.1.283 lists `--effort <level>` as low, medium, high, xhigh, max. codex is absent on
 # purpose: its config schema types reasoning effort as whatever value the model advertises,
 # with no fixed set this bridge could check, so an effort for codex is refused rather than
-# guessed. No role has a default effort — absent or "inherit" passes no flag at all.
+# guessed. Absent or "inherit" means CLAUDE_DEFAULT_EFFORT for the claude peer and no flag
+# at all for codex.
 EFFORT_LEVELS = {"claude": {"low", "medium", "high", "xhigh", "max"}}
+# What a headless claude peer launches with when the caller names nothing. `opus` is the
+# CLI's alias for the latest Opus; `default` is never passed, because it means whatever the
+# signed-in account happens to default to.
+CLAUDE_DEFAULT_MODEL = "opus"
+CLAUDE_DEFAULT_EFFORT = "high"
+CLAUDE_ENV = {"CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS": "20"}
+# Stops that need a person, matched on the CLI's own wording (strings read from the Claude
+# Code 2.1.358 binary). Checked only when the peer gave no usable result: a finished role
+# may write about trust dialogs, and the CLI also prints the trust line as a mere warning.
+CLAUDE_STOPS = (
+    ("folder trust", re.compile(r"has not been trusted|folder is not trusted|"
+                                r"trust (?:dialog|prompt)|trust this (?:folder|workspace)",
+                                re.IGNORECASE)),
+    ("account switch", re.compile(r"allow-account-switch|account[ _-]switch|"
+                                  r"continue on (?:the|your) current sign-in|"
+                                  r"belongs to another account", re.IGNORECASE)),
+)
 # GitHub owners whose repos we wrote. A claude peer started in any other checkout (a
 # third-party clone) runs with `--setting-sources user`, so the repo's own
 # .claude/settings.json and settings.local.json (hooks, permissions, plugins) never load
@@ -157,10 +175,10 @@ def usage_record(provider: str, model: str | None, stdout: str, seconds: float,
 
 
 def resolve_effort(requested: str | None, configured: object, provider: str) -> str | None:
-    """Apply command > project > none precedence; an unsupported value is an error."""
+    """Apply command > project > provider default; an unsupported value is an error."""
     selected = requested if requested is not None else configured
     if selected is None or selected == "inherit":
-        return None
+        return CLAUDE_DEFAULT_EFFORT if provider == "claude" else None
     if provider == "codex":
         raise ValueError("effort for codex: unverified, not supported yet")
     if not isinstance(selected, str) or selected not in EFFORT_LEVELS.get(provider, set()):
@@ -176,9 +194,10 @@ def parse_args() -> argparse.Namespace:
                         help="omit to fall back to project config, then native")
     parser.add_argument("--role", choices=sorted(ALL_ROLES), required=True)
     parser.add_argument("--model", help="model for the peer CLI; names are "
-                                        "provider-specific, so pass one valid for --provider")
+                                        "provider-specific, so pass one valid for --provider; "
+                                        "omitted, the claude peer gets opus")
     parser.add_argument("--effort", help="effort level for the peer CLI; omit to fall back "
-                                         "to agents.effort.<role>, then the CLI's own default")
+                                         "to agents.effort.<role>, then high for the claude peer")
     parser.add_argument("--repo", required=True)
     parser.add_argument("--prompt-file", required=True)
     parser.add_argument("--timeout", type=int, default=1800)
@@ -241,7 +260,7 @@ def build_command(provider: str, role: str, repo: Path, prompt: str,
                    "Never bypass permissions. Return only the requested structured result.\n\n"
                    + prompt)
     # Model names are provider-specific, so the caller passes one it knows is
-    # valid for `provider`; absent, the peer CLI picks its own default.
+    # valid for `provider`; absent, main() names one for claude and codex picks its own.
     if provider == "codex":
         return (["codex", "exec", "--cd", str(root), "--sandbox", access,
                  "--output-schema", str(schema_path), "--color", "never"]
@@ -253,6 +272,77 @@ def build_command(provider: str, role: str, repo: Path, prompt: str,
              "--json-schema", json.dumps(RESULT_SCHEMA)] + sources
             + (["--model", model] if model else [])
             + (["--effort", effort] if effort else []) + [instruction])
+
+
+def main_checkout(folder: Path) -> Path | None:
+    """Main checkout of the linked git worktree rooted at `folder`; None if it is not one.
+
+    The main checkout's own worktree entry must name `folder`, so a folder cannot borrow
+    another repo's trust with a hand-written .git file. Only a main checkout with an
+    ordinary .git directory is recognised; a submodule's or --separate-git-dir's is not."""
+    try:
+        run = subprocess.run(["git", "-C", str(folder), "rev-parse", "--path-format=absolute",
+                              "--git-dir", "--git-common-dir"], text=True, capture_output=True,
+                             stdin=subprocess.DEVNULL, timeout=10, check=True)
+        git_dir, common = (Path(line).resolve() for line in run.stdout.splitlines())
+        listed = (git_dir / (git_dir / "gitdir").read_text(encoding="utf-8").strip()).resolve()
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+    if (common.name != ".git" or git_dir.parent != common / "worktrees"
+            or listed != folder / ".git"):
+        return None
+    return common.parent
+
+
+def untrusted_folder(cwd: Path) -> bool:
+    """True when ~/.claude.json is readable and trusts neither `cwd` nor any parent, nor,
+    for a linked git worktree, its main checkout by the same rule.
+
+    A headless peer has nobody to answer the trust dialog. A missing or unreadable file is
+    not evidence either way, so it does not block; claude_stop() still reads the outcome."""
+    try:
+        config = json.loads((Path.home() / ".claude.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    projects = config.get("projects", {}) if isinstance(config, dict) else None
+    if not isinstance(projects, dict):
+        return False
+
+    def trusted(folder: Path) -> bool:
+        entries = (projects.get(str(path)) for path in (folder, *folder.parents))
+        return any(isinstance(entry, dict) and entry.get("hasTrustDialogAccepted") is True
+                   for entry in entries)
+
+    if trusted(cwd):
+        return False
+    main_repo = main_checkout(cwd)
+    return main_repo is None or not trusted(main_repo)
+
+
+def claude_outer(stdout: str) -> dict:
+    """The claude peer's single JSON result document; {} when it is not one."""
+    try:
+        outer = json.loads(stdout)
+    except json.JSONDecodeError:
+        return {}
+    return outer if isinstance(outer, dict) else {}
+
+
+def claude_stop(stdout: str, stderr: str, finished: bool) -> str | None:
+    """Name the unattended stop the claude peer hit, never quoting its text; None if none.
+
+    `finished` is a zero exit with a valid structured result; only is_error overrides it."""
+    outer = claude_outer(stdout)
+    is_error = outer.get("is_error") is True
+    if finished and not is_error:
+        return None
+    # In a result envelope the CLI's own message sits in these fields, never in
+    # structured_output. `result` can also be the role's last words, so without is_error
+    # main() calls a match only a possible stop.
+    said = json.dumps([outer.get("result"), outer.get("errors")]) if outer else stdout
+    stops = [name for name, pattern in CLAUDE_STOPS
+             if pattern.search(said) or pattern.search(stderr)]
+    return ", ".join(stops + ["is_error"] * is_error) or None
 
 
 def extract_result(provider: str, stdout: str) -> dict | None:
@@ -304,6 +394,12 @@ def main() -> int:
         return emit(failure(str(exc)), 2)
     if shutil.which(provider) is None:
         return emit(failure(f"{provider} CLI is not installed or not on PATH"), 2)
+    model = args.model
+    child_env = os.environ.copy()
+    if provider == "claude":
+        if not model or model == "default":
+            model = CLAUDE_DEFAULT_MODEL
+        child_env.update(CLAUDE_ENV)
 
     with tempfile.TemporaryDirectory(prefix="devflow-agent-") as temporary:
         schema_path = Path(temporary) / "result.schema.json"
@@ -313,16 +409,23 @@ def main() -> int:
         if args.role in SCRATCH_ROLES:
             scratch = Path(temporary) / "scratch"
             scratch.mkdir()
+        cwd = scratch or repo
+        # The scratch dir is exempt: this process just created it, empty, so there is nothing
+        # in it to trust. No other temp folder is.
+        if provider == "claude" and scratch is None and untrusted_folder(cwd.resolve()):
+            return emit(failure(f"claude peer not started: folder {cwd} is not trusted in "
+                                "~/.claude.json; run claude once in it or a parent folder "
+                                "and accept the trust dialog"), 2)
         command = build_command(provider, args.role, repo,
                                 prompt_path.read_text(encoding="utf-8"), schema_path,
-                                args.model, scratch, effort)
+                                model, scratch, effort)
         started = time.monotonic()
         try:
             # stdin must be closed: codex exec reads a non-TTY stdin and would
             # otherwise block on an inherited pipe until --timeout expires.
-            run = subprocess.run(command, cwd=scratch or repo, text=True, capture_output=True,
+            run = subprocess.run(command, cwd=cwd, text=True, capture_output=True,
                                  stdin=subprocess.DEVNULL, timeout=args.timeout,
-                                 env=os.environ.copy())
+                                 env=child_env)
         except subprocess.TimeoutExpired:
             return finish(failure(f"{provider} peer timed out"), 124, usage_on, provider,
                           args.model, "", time.monotonic() - started)
@@ -330,11 +433,24 @@ def main() -> int:
             return emit(failure(f"could not start {provider} peer: {exc.strerror}"), 2)
         elapsed = time.monotonic() - started
 
+    result = extract_result(provider, run.stdout)
+    stop = None
+    if provider == "claude":
+        models = claude_outer(run.stdout).get("modelUsage")
+        used = ", ".join(models) if isinstance(models, dict) and models else "unknown"
+        print(f"flow-agent: claude model used: {used}; effort: {effort}", file=sys.stderr)
+        stop = claude_stop(run.stdout, run.stderr,
+                           run.returncode == 0 and result is not None)
     if run.returncode != 0:
         # Provider stderr can contain repository context; expose only the status.
-        return finish(failure(f"{provider} peer exited with status {run.returncode}"), 2,
+        return finish(failure(f"{provider} peer exited with status {run.returncode}"
+                              + (f" ({stop} stop)" if stop else "")), 2,
                       usage_on, provider, args.model, run.stdout, elapsed)
-    result = extract_result(provider, run.stdout)
+    if stop:
+        return finish(failure(f"{provider} peer stopped: {stop}" if "is_error" in stop else
+                              f"{provider} peer returned malformed structured output "
+                              f"(possible {stop} stop)"), 2,
+                      usage_on, provider, args.model, run.stdout, elapsed)
     if result is None:
         return finish(failure(f"{provider} peer returned malformed structured output"), 2,
                       usage_on, provider, args.model, run.stdout, elapsed)

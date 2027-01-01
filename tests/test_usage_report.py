@@ -60,6 +60,7 @@ class Repo:
     def bridge(self, provider, role="executor"):
         env = os.environ.copy()
         env["PATH"] = str(self.bin) + os.pathsep + env.get("PATH", "")
+        env["HOME"] = self.temp.name  # no ~/.claude.json: the folder-trust check is skipped
         host = "claude" if provider == "codex" else "codex"
         return subprocess.run([sys.executable, str(BRIDGE), "--host", host, "--provider",
                                provider, "--role", role, "--repo", str(self.root),
