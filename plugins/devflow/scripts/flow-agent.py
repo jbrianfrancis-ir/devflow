@@ -274,8 +274,28 @@ def build_command(provider: str, role: str, repo: Path, prompt: str,
             + (["--effort", effort] if effort else []) + [instruction])
 
 
+def main_checkout(folder: Path) -> Path | None:
+    """Main checkout of the linked git worktree rooted at `folder`; None if it is not one.
+
+    The main checkout's own worktree entry must name `folder`, so a folder cannot borrow
+    another repo's trust with a hand-written .git file."""
+    try:
+        run = subprocess.run(["git", "-C", str(folder), "rev-parse", "--path-format=absolute",
+                              "--git-dir", "--git-common-dir"], text=True, capture_output=True,
+                             stdin=subprocess.DEVNULL, timeout=10, check=True)
+        git_dir, common = (Path(line).resolve() for line in run.stdout.splitlines())
+        listed = (git_dir / (git_dir / "gitdir").read_text(encoding="utf-8").strip()).resolve()
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+    if (common.name != ".git" or git_dir.parent != common / "worktrees"
+            or listed != folder / ".git"):
+        return None
+    return common.parent
+
+
 def untrusted_folder(cwd: Path) -> bool:
-    """True when ~/.claude.json is readable and trusts neither `cwd` nor any parent.
+    """True when ~/.claude.json is readable and trusts neither `cwd` nor any parent, nor,
+    for a linked git worktree, its main checkout by the same rule.
 
     A headless peer has nobody to answer the trust dialog. A missing or unreadable file is
     not evidence either way, so it does not block; claude_stop() still reads the outcome."""
@@ -286,11 +306,16 @@ def untrusted_folder(cwd: Path) -> bool:
     projects = config.get("projects", {}) if isinstance(config, dict) else None
     if not isinstance(projects, dict):
         return False
-    for folder in (cwd, *cwd.parents):
-        entry = projects.get(str(folder))
-        if isinstance(entry, dict) and entry.get("hasTrustDialogAccepted") is True:
-            return False
-    return True
+
+    def trusted(folder: Path) -> bool:
+        entries = (projects.get(str(path)) for path in (folder, *folder.parents))
+        return any(isinstance(entry, dict) and entry.get("hasTrustDialogAccepted") is True
+                   for entry in entries)
+
+    if trusted(cwd):
+        return False
+    main_repo = main_checkout(cwd)
+    return main_repo is None or not trusted(main_repo)
 
 
 def claude_outer(stdout: str) -> dict:
@@ -384,7 +409,9 @@ def main() -> int:
             scratch = Path(temporary) / "scratch"
             scratch.mkdir()
         cwd = scratch or repo
-        if provider == "claude" and untrusted_folder(cwd.resolve()):
+        # The scratch dir is exempt: this process just created it, empty, so there is nothing
+        # in it to trust. No other temp folder is.
+        if provider == "claude" and scratch is None and untrusted_folder(cwd.resolve()):
             return emit(failure(f"claude peer not started: folder {cwd} is not trusted in "
                                 "~/.claude.json; run claude once in it or a parent folder "
                                 "and accept the trust dialog"), 2)

@@ -352,15 +352,62 @@ class FlowAgentTests(unittest.TestCase):
             run, value = self.run_bridge("claude", "reviewer")
             self.assertEqual((0, GOOD), (run.returncode, value))
 
-    def test_scratch_role_checks_trust_of_the_scratch_dir(self):
+    def test_scratch_role_runs_without_folder_trust(self):
         self.claude_says({"structured_output": GOOD})
-        run, value = self.run_bridge("claude", "prober", {"TMPDIR": str(self.base)})
-        self.assertEqual(2, run.returncode)
-        self.assertRegex(value["error"], r"folder \S*devflow-agent-\S*/scratch is not trusted")
-        self.assertFalse((self.base / "spawned").exists())
-        self.trust(self.base)
+        self.trust(self.repo, accepted=False)
         run, value = self.run_bridge("claude", "prober", {"TMPDIR": str(self.base)})
         self.assertEqual((0, GOOD), (run.returncode, value))
+
+    def test_only_the_bridges_own_scratch_dir_is_exempt(self):
+        # Same place and same name as the bridge's scratch dir, but the caller's folder.
+        self.claude_says({"structured_output": GOOD})
+        self.repo = self.base / "devflow-agent-x" / "scratch"
+        (self.repo / ".git").mkdir(parents=True)
+        run, value = self.run_bridge("claude", "executor", {"TMPDIR": str(self.base)})
+        self.assertEqual((2, "FAILED"), (run.returncode, value["status"]))
+        self.assertIn("is not trusted", value["error"])
+        self.assertFalse((self.base / "spawned").exists())
+
+    def linked_worktree(self):
+        main, linked = self.git_repo(), self.base / "tasks" / "linked"
+        for args in (["-c", "user.name=t", "-c", "user.email=t@example.invalid",
+                      "-c", "commit.gpgsign=false", "commit", "-q", "--allow-empty", "-m", "x"],
+                     ["worktree", "add", "-q", "--detach", str(linked)]):
+            subprocess.run(["git", "-C", str(main), *args], check=True, capture_output=True)
+        return main, linked
+
+    def test_linked_worktree_of_a_trusted_main_checkout_launches(self):
+        self.claude_says({"structured_output": GOOD})
+        main, self.repo = self.linked_worktree()
+        self.trust(main)
+        run, value = self.run_bridge("claude", "executor")
+        self.assertEqual((0, GOOD), (run.returncode, value))
+
+    def test_worktree_is_refused_unless_a_trusted_main_checkout_lists_it(self):
+        self.claude_says({"structured_output": GOOD})
+        main, linked = self.linked_worktree()
+        # Hand-written .git files that borrow the trusted repo's git dir, its worktree entry,
+        # or (own) its common dir through a git dir the folder's author wrote.
+        own = self.base / "forged" / "own"
+        own.mkdir(parents=True)
+        for name, text in (("HEAD", "ref: refs/heads/x"), ("commondir", main / ".git"),
+                           ("gitdir", self.base / "forged" / "c" / ".git")):
+            (own / name).write_text(f"{text}\n", encoding="utf-8")
+        forged = []
+        for name, git_dir in (("a", main / ".git"), ("b", main / ".git/worktrees/linked"),
+                              ("c", own)):
+            folder = self.base / "forged" / name
+            folder.mkdir(parents=True)
+            (folder / ".git").write_text(f"gitdir: {git_dir}\n", encoding="utf-8")
+            forged.append(folder)
+        for trusted, folder in ((self.bin, linked), *((main, folder) for folder in forged)):
+            with self.subTest(folder=folder.name):
+                self.trust(trusted)
+                self.repo = folder
+                run, value = self.run_bridge("claude", "executor")
+                self.assertEqual((2, "FAILED"), (run.returncode, value["status"]))
+                self.assertIn(f"folder {folder.resolve()} is not trusted", value["error"])
+                self.assertFalse((self.base / "spawned").exists())
 
     def test_unattended_stops_fail_even_on_exit_zero(self):
         trust = ("Ignoring 2 permissions.allow entries: this workspace has not been trusted. "
