@@ -310,8 +310,9 @@ def claude_stop(stdout: str, stderr: str, finished: bool) -> str | None:
     is_error = outer.get("is_error") is True
     if finished and not is_error:
         return None
-    # In a result envelope only these fields can carry the CLI's own message; the rest
-    # (structured_output above all) is the role's prose.
+    # In a result envelope the CLI's own message sits in these fields, never in
+    # structured_output. `result` can also be the role's last words, so without is_error
+    # main() calls a match only a possible stop.
     said = json.dumps([outer.get("result"), outer.get("errors")]) if outer else stdout
     stops = [name for name, pattern in CLAUDE_STOPS
              if pattern.search(said) or pattern.search(stderr)]
@@ -418,7 +419,9 @@ def main() -> int:
                               + (f" ({stop} stop)" if stop else "")), 2,
                       usage_on, provider, args.model, run.stdout, elapsed)
     if stop:
-        return finish(failure(f"{provider} peer stopped: {stop}"), 2,
+        return finish(failure(f"{provider} peer stopped: {stop}" if "is_error" in stop else
+                              f"{provider} peer returned malformed structured output "
+                              f"(possible {stop} stop)"), 2,
                       usage_on, provider, args.model, run.stdout, elapsed)
     if result is None:
         return finish(failure(f"{provider} peer returned malformed structured output"), 2,

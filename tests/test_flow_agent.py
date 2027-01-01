@@ -380,8 +380,11 @@ class FlowAgentTests(unittest.TestCase):
                     self.claude_says(outer, stderr, code)
                     run, value = self.run_bridge("claude", "reviewer")
                     self.assertEqual((2, "FAILED"), (run.returncode, value["status"]))
-                    self.assertEqual(f"claude peer exited with status 1 ({stop} stop)" if code
-                                     else f"claude peer stopped: {stop}", value["error"])
+                    self.assertEqual(
+                        f"claude peer exited with status 1 ({stop} stop)" if code
+                        else f"claude peer stopped: {stop}" if "is_error" in stop
+                        else "claude peer returned malformed structured output "
+                             f"(possible {stop} stop)", value["error"])
                     self.assertNotIn("Claude Code", run.stdout + run.stderr)
 
     def test_finished_role_may_mention_a_stop(self):
