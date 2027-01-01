@@ -1,0 +1,2 @@
+bump: minor
+The bridge's claude peer (`flow-agent.py`) now launches with `--model opus` and `--effort high` unless the caller or `agents.effort.<role>` says otherwise, caps its subagents at 20, and logs the model it actually used to stderr. It refuses to start in a folder `~/.claude.json` does not trust (this includes the `prober` scratch directory, so trust your temp directory to use `prober` on the claude peer) and reports folder-trust, account-switch and `is_error` stops as FAILED even on exit 0. The codex peer is unchanged.
