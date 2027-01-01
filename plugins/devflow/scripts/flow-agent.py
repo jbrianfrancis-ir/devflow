@@ -278,7 +278,8 @@ def main_checkout(folder: Path) -> Path | None:
     """Main checkout of the linked git worktree rooted at `folder`; None if it is not one.
 
     The main checkout's own worktree entry must name `folder`, so a folder cannot borrow
-    another repo's trust with a hand-written .git file."""
+    another repo's trust with a hand-written .git file. Only a main checkout with an
+    ordinary .git directory is recognised; a submodule's or --separate-git-dir's is not."""
     try:
         run = subprocess.run(["git", "-C", str(folder), "rev-parse", "--path-format=absolute",
                               "--git-dir", "--git-common-dir"], text=True, capture_output=True,
