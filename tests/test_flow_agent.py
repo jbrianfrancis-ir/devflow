@@ -26,6 +26,9 @@ GOOD = {
 
 
 class FlowAgentTests(unittest.TestCase):
+    """protects: a user-visible behaviour through a real entry point, and the contract with
+    the peer CLIs (argv, environment, result envelope, unattended stops)."""
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.base = Path(self.temp.name)
@@ -279,8 +282,9 @@ class FlowAgentTests(unittest.TestCase):
         self.assertEqual(("sonnet", "low"), (self.flag("--model"), self.flag("--effort")))
         self.assertEqual(1, self.peer_argv().count("--model"))
 
-    def test_codex_gets_no_default_model_or_effort(self):
+    def test_codex_gets_no_default_model_effort_or_trust_check(self):
         self.recording_peer("codex")
+        self.trust(self.repo, accepted=False)
         run, value = self.run_bridge("codex", "reviewer")
         self.assertEqual(0, run.returncode, value)
         self.assertEqual((None, None), (self.flag("--model"), self.flag("--effort")))
@@ -363,9 +367,12 @@ class FlowAgentTests(unittest.TestCase):
                  "Run Claude Code interactively here once and accept the trust dialog")
         account = ("This session was started with another account. To continue on the current "
                    "sign-in, add --allow-account-switch (same session)")
+        prose = dict(GOOD, summary="reviewed the trust dialog code")
         for outer, stderr, stop in (
                 ({"structured_output": GOOD, "is_error": True}, "", "is_error"),
-                ({"is_error": True, "result": account}, "", "account switch"),
+                ({"structured_output": prose, "is_error": True, "result": "API Error: 529"},
+                 "", "is_error"),
+                ({"is_error": True, "result": account}, "", "account switch, is_error"),
                 ({"is_error": False, "result": trust}, "", "folder trust"),
                 ("", trust, "folder trust"), ("", account, "account switch")):
             for code in (0, 1):
@@ -373,9 +380,9 @@ class FlowAgentTests(unittest.TestCase):
                     self.claude_says(outer, stderr, code)
                     run, value = self.run_bridge("claude", "reviewer")
                     self.assertEqual((2, "FAILED"), (run.returncode, value["status"]))
-                    self.assertIn(stop, value["error"])
+                    self.assertEqual(f"claude peer exited with status 1 ({stop} stop)" if code
+                                     else f"claude peer stopped: {stop}", value["error"])
                     self.assertNotIn("Claude Code", run.stdout + run.stderr)
-                    self.assertEqual(code == 1, "exited with status 1" in value["error"])
 
     def test_finished_role_may_mention_a_stop(self):
         # A review of this very code talks about trust dialogs; that is not a stop.
@@ -463,7 +470,8 @@ class BridgeSmokeTests(unittest.TestCase):
 
     The mocked tests above pin our own contract but cannot catch provider CLI
     drift — flag renames, output-envelope changes, or stdin handling. Opt-in
-    because each case spends real tokens.
+    because each case spends real tokens. The claude case needs this checkout, or a
+    parent folder, trusted in your own ~/.claude.json.
     """
 
     # Must be real, verifiable work. An earlier version asked the peer to report a

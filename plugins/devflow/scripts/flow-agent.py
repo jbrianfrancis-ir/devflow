@@ -306,13 +306,16 @@ def claude_stop(stdout: str, stderr: str, finished: bool) -> str | None:
     """Name the unattended stop the claude peer hit, never quoting its text; None if none.
 
     `finished` is a zero exit with a valid structured result; only is_error overrides it."""
-    is_error = claude_outer(stdout).get("is_error") is True
+    outer = claude_outer(stdout)
+    is_error = outer.get("is_error") is True
     if finished and not is_error:
         return None
-    for name, pattern in CLAUDE_STOPS:
-        if pattern.search(stdout) or pattern.search(stderr):
-            return name
-    return "is_error" if is_error else None
+    # In a result envelope only these fields can carry the CLI's own message; the rest
+    # (structured_output above all) is the role's prose.
+    said = json.dumps([outer.get("result"), outer.get("errors")]) if outer else stdout
+    stops = [name for name, pattern in CLAUDE_STOPS
+             if pattern.search(said) or pattern.search(stderr)]
+    return ", ".join(stops + ["is_error"] * is_error) or None
 
 
 def extract_result(provider: str, stdout: str) -> dict | None:
@@ -382,8 +385,8 @@ def main() -> int:
         cwd = scratch or repo
         if provider == "claude" and untrusted_folder(cwd.resolve()):
             return emit(failure(f"claude peer not started: folder {cwd} is not trusted in "
-                                "~/.claude.json; run claude there once and accept the trust "
-                                "dialog"), 2)
+                                "~/.claude.json; run claude once in it or a parent folder "
+                                "and accept the trust dialog"), 2)
         command = build_command(provider, args.role, repo,
                                 prompt_path.read_text(encoding="utf-8"), schema_path,
                                 model, scratch, effort)
